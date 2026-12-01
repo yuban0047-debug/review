@@ -1,0 +1,2671 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>海馬迴高效腦科學複習計畫 — 今日複習與排程管家</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            paper: '#FAF7F2',
+            paperCard: '#FFFFFF',
+            paperMuted: '#F3EFE8',
+            ink: '#1E293B',
+            inkSubtle: '#526071',
+            indigoDeep: '#1E3A5F',
+            indigoSoft: '#2E5485',
+            sage: '#3F6C58',
+            amberWarm: '#C86D2D'
+          },
+          boxShadow: {
+            soft: '0 8px 28px -6px rgba(30, 58, 95, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04)',
+            card: '0 4px 18px -4px rgba(30, 41, 59, 0.06), 0 1px 3px rgba(15, 23, 42, 0.03)'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FAF7F2;
+      color: #1E293B;
+      font-family: 'Noto Sans TC', 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* 自訂捲軸與細緻過渡效果 */
+    .fade-in {
+      animation: fadeIn 0.24s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* 確保列印或小螢幕閱讀舒適 */
+    .line-clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* 圖片拖曳上傳區域高亮狀態 */
+    .dropzone-active {
+      border-color: #1E3A5F !important;
+      background-color: rgba(30, 58, 95, 0.06) !important;
+    }
+
+    /* 確保所有互動元件與隱藏彈窗在任何狀態下不會誤擋點擊 */
+    .app-modal {
+      display: none;
+      pointer-events: none;
+    }
+
+    .app-modal.is-open {
+      display: flex;
+      pointer-events: auto;
+    }
+
+    button,
+    [role="button"],
+    label[for],
+    input[type="checkbox"],
+    input[type="date"],
+    select {
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-paper text-ink antialiased selection:bg-indigoDeep/15 selection:text-indigoDeep">
+  <!-- 頂部通知吐司提示區（替代 alert / confirm） -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-3 sm:px-0 pointer-events-none"></div>
+
+  <!-- 自訂確認對話框 Modal（替代 confirm） -->
+  <div id="confirm-modal" class="app-modal fixed inset-0 z-50 items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4">
+    <div class="bg-paperCard border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-xl fade-in">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amberWarm/15 text-amberWarm flex items-center justify-center shrink-0 text-lg font-bold">!</div>
+        <div class="flex-1">
+          <h3 id="confirm-title" class="text-lg font-bold text-indigoDeep">確認操作</h3>
+          <p id="confirm-message" class="mt-1.5 text-sm text-inkSubtle leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="mt-6 flex items-center justify-end gap-3">
+        <button id="confirm-cancel-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-medium text-inkSubtle bg-paperMuted hover:bg-slate-200/80 active:scale-[0.98] transition cursor-pointer">
+          取消
+        </button>
+        <button id="confirm-ok-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-amberWarm hover:bg-amberWarm/90 active:scale-[0.98] transition cursor-pointer">
+          確定執行
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 圖片全螢幕／燈箱預覽 Modal -->
+  <div id="image-lightbox-modal" class="app-modal fixed inset-0 z-50 items-center justify-center bg-slate-950/85 backdrop-blur-xs p-4 sm:p-6">
+    <div class="relative max-w-4xl w-full bg-slate-900 border border-white/15 rounded-3xl overflow-hidden shadow-2xl fade-in flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-white/10 text-white">
+        <div class="min-w-0">
+          <div id="lightbox-caption" class="text-xs sm:text-sm font-semibold truncate">學習筆記圖片預覽</div>
+          <div id="lightbox-counter" class="text-[11px] text-white/65"></div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="lightbox-prev-btn" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-[0.98] text-xs font-semibold transition cursor-pointer">
+            ← 上一張
+          </button>
+          <button id="lightbox-next-btn" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-[0.98] text-xs font-semibold transition cursor-pointer">
+            下一張 →
+          </button>
+          <button id="lightbox-close-btn" type="button" aria-label="關閉預覽" class="px-3 py-1.5 rounded-xl bg-amberWarm hover:bg-amberWarm/90 active:scale-[0.98] text-white text-xs font-bold transition cursor-pointer">
+            ✕ 關閉
+          </button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-auto p-4 sm:p-6 flex items-center justify-center bg-slate-950/60">
+        <img id="lightbox-img" src="" alt="放大預覽圖片" class="max-w-full max-h-[70vh] object-contain rounded-xl shadow-lg" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 應用程式主容器 -->
+  <div class="min-h-screen flex flex-col">
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-30 bg-paper/95 backdrop-blur-md border-b border-slate-200/80">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- 品牌標題 -->
+        <div class="flex items-center justify-between">
+          <button id="brand-home-btn" type="button" class="flex items-center gap-3 text-left group cursor-pointer focus:outline-none">
+            <div class="w-10 h-10 rounded-xl bg-indigoDeep text-white flex items-center justify-center shadow-sm group-hover:bg-indigoSoft transition">
+              <!-- 海馬迴／大腦簡潔 SVG 圖示 -->
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z" />
+                <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z" />
+                <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-base sm:text-lg font-bold tracking-tight text-indigoDeep">海馬迴高效複習計畫</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sage/15 text-sage">腦科學記憶法</span>
+              </div>
+              <p class="text-xs text-inkSubtle hidden sm:block">持續傳送必要訊號，讓守門員放行進入大腦皮質</p>
+            </div>
+          </button>
+        </div>
+
+        <!-- 主分頁導覽按鈕 -->
+        <nav aria-label="主要功能導覽" class="grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-2 bg-paperMuted p-1 rounded-2xl border border-slate-200/70">
+          <button data-tab="cover" type="button" class="nav-tab flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer">
+            <span>今日複習封面</span>
+          </button>
+          <button data-tab="log" type="button" class="nav-tab flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer">
+            <span>新增／修改學習</span>
+          </button>
+          <button data-tab="overview" type="button" class="nav-tab flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer">
+            <span>科目與排程總覽</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+
+      <!-- ===================================================================== -->
+      <!-- 分頁 1：封面／今日複習首頁（Cover / Today's Review）                      -->
+      <!-- ===================================================================== -->
+      <section id="view-cover" class="tab-view space-y-6 fade-in">
+        <!-- 封面主視覺與日期切換器 -->
+        <div class="bg-gradient-to-br from-indigoDeep via-[#244773] to-sage text-white rounded-3xl p-6 sm:p-8 shadow-soft relative overflow-hidden">
+          <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div class="space-y-2.5 max-w-2xl">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-xs font-medium">
+                <span id="cover-date-badge-label">今日海馬迴複習任務</span>
+                <span>•</span>
+                <span id="cover-weekday-label"></span>
+              </div>
+              <h1 id="cover-main-heading" class="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight leading-snug">
+                今天要複習的內容
+              </h1>
+              <p id="cover-subtitle" class="text-sm sm:text-base text-white/85 leading-relaxed">
+                透過「第1天、第1週後、第2週後、第1個月後」的時間差複習，向海馬迴傳遞「這是生存必要資訊」的訊號。記得保持原本記憶內容一致，避免干擾！
+              </p>
+            </div>
+
+            <!-- 日期選擇與快速跳轉控制區 -->
+            <div class="bg-white/12 backdrop-blur-md border border-white/20 rounded-2xl p-4 sm:p-5 w-full lg:w-auto lg:min-w-[300px] space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <label for="cover-date-picker" class="text-xs font-semibold uppercase tracking-wider text-white/85">查看指定日期</label>
+                <button id="cover-jump-today-btn" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white text-indigoDeep hover:bg-paper transition cursor-pointer">
+                  回到今天
+                </button>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="cover-prev-day-btn" type="button" title="前一天" class="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 transition cursor-pointer" aria-label="前一天">
+                  ←
+                </button>
+                <input id="cover-date-picker" type="date" class="flex-1 bg-white text-ink font-semibold text-sm px-3 py-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-amberWarm" />
+                <button id="cover-next-day-btn" type="button" title="後一天" class="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 transition cursor-pointer" aria-label="後一天">
+                  →
+                </button>
+              </div>
+              <p id="cover-formatted-date" class="text-xs text-white/85 font-medium"></p>
+            </div>
+          </div>
+
+          <!-- 今日完成進度摘要條 -->
+          <div class="relative z-10 mt-6 pt-5 border-t border-white/15 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+              <span class="px-3 py-1 rounded-full bg-white/15">
+                排定複習：<strong id="cover-total-count" class="font-bold">0</strong> 項
+              </span>
+              <span class="px-3 py-1 rounded-full bg-emerald-400/20 text-emerald-100">
+                已完成：<strong id="cover-done-count" class="font-bold">0</strong> 項
+              </span>
+              <span class="px-3 py-1 rounded-full bg-amber-300/20 text-amber-100">
+                待複習：<strong id="cover-pending-count" class="font-bold">0</strong> 項
+              </span>
+            </div>
+            <button id="cover-quick-add-btn" type="button" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amberWarm hover:bg-amberWarm/90 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+              <span>＋ 記錄今天讀了什麼</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 科目篩選列（封面也支援快速依科目查看） -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-paperCard border border-slate-200/80 rounded-2xl p-4 shadow-card">
+          <div class="flex items-center gap-2 flex-wrap" id="cover-subject-filters">
+            <!-- 動態產生科目篩選按鈕 -->
+          </div>
+          <div class="flex items-center gap-2 text-xs text-inkSubtle">
+            <input id="cover-hide-completed" type="checkbox" class="rounded border-slate-300 text-indigoDeep focus:ring-indigoDeep cursor-pointer" />
+            <label for="cover-hide-completed" class="cursor-pointer select-none">隱藏已完成項目</label>
+          </div>
+        </div>
+
+        <!-- 今日複習任務卡片清單 -->
+        <div id="cover-tasks-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+          <!-- 動態產生複習任務卡片 -->
+        </div>
+
+        <!-- 當日無複習任務時的友善空狀態 -->
+        <div id="cover-empty-state" class="hidden bg-paperCard border border-dashed border-slate-300 rounded-3xl p-8 sm:p-12 text-center space-y-4">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-sage/15 text-sage flex items-center justify-center text-2xl font-bold">✓</div>
+          <div class="max-w-md mx-auto space-y-1.5">
+            <h3 id="cover-empty-title" class="text-lg font-bold text-indigoDeep">這一天沒有排定的複習任務</h3>
+            <p id="cover-empty-desc" class="text-sm text-inkSubtle leading-relaxed">
+              你可以趁著大腦狀態良好時建立新的學習紀錄，系統會自動替你算出第 1、2、3、4 次的海馬迴複習日！
+            </p>
+          </div>
+          <div class="pt-1 flex items-center justify-center gap-3 flex-wrap">
+            <button id="cover-empty-add-btn" type="button" class="px-5 py-2.5 rounded-xl bg-indigoDeep hover:bg-indigoSoft text-white text-sm font-semibold transition cursor-pointer">
+              新增今天學習內容
+            </button>
+            <button id="cover-empty-overview-btn" type="button" class="px-5 py-2.5 rounded-xl bg-paperMuted hover:bg-slate-200/80 text-ink text-sm font-semibold transition cursor-pointer">
+              查看完整排程總覽
+            </button>
+          </div>
+        </div>
+
+        <!-- 腦科學重點導覽／《如何以高效腦科學應對考試》全書解析摘要面板 -->
+        <section aria-labelledby="science-guide-heading" class="bg-paperCard border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-soft space-y-6">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-100 pb-5">
+            <div class="space-y-1.5">
+              <span class="inline-block text-xs font-bold tracking-wider uppercase text-indigoDeep bg-indigoDeep/10 px-3 py-1 rounded-full">
+                全書核心解析 • 海馬迴記憶指南
+              </span>
+              <h2 id="science-guide-heading" class="text-xl sm:text-2xl font-bold text-indigoDeep">
+                了解海馬迴，突破學習盲點：為什麼複習是讓大腦記住的最好方法？
+              </h2>
+            </div>
+            <p class="text-xs sm:text-sm text-inkSubtle max-w-md">
+              複習不是死背，而是透過精準的時間差「欺騙」守門員，將資訊送進大腦皮質長期保存。
+            </p>
+          </div>
+
+          <!-- 四大腦科學核心解析卡片 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+            <article class="rounded-2xl bg-paper p-5 border border-slate-200/70 space-y-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-lg bg-indigoDeep text-white text-xs font-bold flex items-center justify-center">01</span>
+                <h3 class="font-bold text-indigoDeep text-base">海馬迴是「生存必要資訊」的守門員</h3>
+              </div>
+              <p class="text-sm text-inkSubtle leading-relaxed">
+                只有被大腦判定為「對生存而言不可或缺」的必要資訊，才會被傳送到大腦皮質形成長期記憶。單次閱讀很容易被大腦當成過客而遺忘。
+              </p>
+            </article>
+
+            <article class="rounded-2xl bg-paper p-5 border border-slate-200/70 space-y-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-lg bg-sage text-white text-xs font-bold flex items-center justify-center">02</span>
+                <h3 class="font-bold text-indigoDeep text-base">持續傳送訊號，「欺騙」海馬迴放行</h3>
+              </div>
+              <p class="text-sm text-inkSubtle leading-relaxed">
+                當我們在適當間隔內持續把同一批資訊傳送給大腦，海馬迴會產生「這件事非記不可」的錯覺，進而允許資訊通過關卡，存入大腦皮質。
+              </p>
+            </article>
+
+            <article class="rounded-2xl bg-paper p-5 border border-slate-200/70 space-y-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-lg bg-amberWarm text-white text-xs font-bold flex items-center justify-center">03</span>
+                <h3 class="font-bold text-indigoDeep text-base">關鍵在於「時間差」的四階段排程</h3>
+              </div>
+              <p class="text-sm text-inkSubtle leading-relaxed">
+                以學習日為起點：<strong>第1次</strong>為學習後第二天（+1天）、<strong>第2次</strong>為一週後（+8天）、<strong>第3次</strong>為兩週後（+22天）、<strong>第4次</strong>為一個月後（+1個月／+28天），約兩個月完成穩固記憶。
+              </p>
+            </article>
+
+            <article class="rounded-2xl bg-paper p-5 border border-slate-200/70 space-y-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-lg bg-slate-800 text-white text-xs font-bold flex items-center justify-center">04</span>
+                <h3 class="font-bold text-indigoDeep text-base">複習的內容「必須相同」，避免記憶干擾</h3>
+              </div>
+              <p class="text-sm text-inkSubtle leading-relaxed">
+                每次複習請對照原本記住的內容與重點。若中途隨意更改原本記憶的內容或架構，容易造成記憶干擾，反而影響考試提取與成績表現。
+              </p>
+            </article>
+          </div>
+        </section>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- 分頁 2：新增與修改學習紀錄（Add & Edit Study Logs）                    -->
+      <!-- ===================================================================== -->
+      <section id="view-log" class="tab-view hidden space-y-6 fade-in">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- 左側表單：新增或編輯學習紀錄 -->
+          <div class="lg:col-span-7 bg-paperCard border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-soft">
+            <div class="flex items-center justify-between gap-3 pb-5 border-b border-slate-100">
+              <div>
+                <span id="form-mode-badge" class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigoDeep/10 text-indigoDeep mb-1">
+                  新增學習紀錄
+                </span>
+                <h2 id="form-heading" class="text-xl sm:text-2xl font-bold text-indigoDeep">
+                  告訴我你今天讀了什麼
+                </h2>
+              </div>
+              <button id="cancel-edit-btn" type="button" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold bg-paperMuted hover:bg-slate-200/80 text-inkSubtle transition cursor-pointer">
+                取消編輯
+              </button>
+            </div>
+
+            <form id="study-log-form" class="mt-6 space-y-5">
+              <input id="editing-log-id" type="hidden" value="" />
+
+              <!-- 學習日期與科目分類 -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="log-study-date" class="block text-sm font-semibold text-ink mb-1.5">
+                    學習日期 <span class="text-amberWarm">*</span>
+                  </label>
+                  <input id="log-study-date" type="date" required class="w-full rounded-xl border border-slate-300 bg-paper px-3.5 py-2.5 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-indigoDeep focus:border-indigoDeep" />
+                  <p class="mt-1 text-xs text-inkSubtle">系統會以此日期自動推算四次複習日</p>
+                </div>
+
+                <div>
+                  <label for="log-subject-select" class="block text-sm font-semibold text-ink mb-1.5">
+                    科目分類 <span class="text-amberWarm">*</span>
+                  </label>
+                  <select id="log-subject-select" required class="w-full rounded-xl border border-slate-300 bg-paper px-3.5 py-2.5 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-indigoDeep focus:border-indigoDeep cursor-pointer">
+                    <!-- 動態填入科目選項 -->
+                  </select>
+                  <div class="mt-1.5 flex items-center justify-between text-xs text-inkSubtle">
+                    <span>找不到科目？</span>
+                    <button id="inline-new-subject-toggle" type="button" class="font-semibold text-indigoDeep hover:underline cursor-pointer">
+                      ＋ 快速新增科目
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 行內快速新增科目區塊（預設收合） -->
+              <div id="inline-new-subject-box" class="hidden rounded-2xl bg-paperMuted/90 border border-slate-200 p-4 space-y-3">
+                <div class="text-xs font-bold text-indigoDeep">新增自訂科目分類</div>
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                  <input id="inline-subject-name" type="text" maxlength="20" placeholder="例如：解剖學、藥理學、護理行政" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep" />
+                  <select id="inline-subject-color" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep cursor-pointer">
+                    <option value="indigo">深靛藍</option>
+                    <option value="sage">鼠尾草綠</option>
+                    <option value="amber">琥珀橘</option>
+                    <option value="plum">靜謐紫</option>
+                    <option value="teal">青石綠</option>
+                  </select>
+                  <button id="inline-subject-save-btn" type="button" class="px-4 py-2 rounded-xl bg-sage hover:bg-sage/90 text-white text-sm font-semibold transition cursor-pointer shrink-0">
+                    加入科目
+                  </button>
+                </div>
+              </div>
+
+              <!-- 今天讀了什麼（內容／章節／重點） -->
+              <div>
+                <label for="log-content" class="block text-sm font-semibold text-ink mb-1.5">
+                  今天讀了什麼（章節、核心概念或題型） <span class="text-amberWarm">*</span>
+                </label>
+                <textarea id="log-content" rows="4" required placeholder="例如：內外科護理 — 心衰竭病人藥物治療（Digoxin 劑量監測與中毒徵象）、英文高頻字彙第 3 單元..." class="w-full rounded-xl border border-slate-300 bg-paper px-3.5 py-2.5 text-sm text-ink leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigoDeep focus:border-indigoDeep"></textarea>
+              </div>
+
+              <!-- 圖片上傳區塊（支援點擊選檔、拖曳上傳、Ctrl/Cmd+V 貼上圖片與多張管理） -->
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <label class="block text-sm font-semibold text-ink">
+                    附加筆記／課本／題目圖片（選填，可多張）
+                  </label>
+                  <span id="log-images-count-label" class="text-xs font-semibold text-inkSubtle">
+                    0 / 6 張
+                  </span>
+                </div>
+
+                <div id="image-dropzone" tabindex="0" role="button" aria-label="上傳圖片：點擊選擇檔案、拖曳圖片到此，或在表單中使用 Ctrl 或 Cmd 加 V 貼上圖片" class="rounded-2xl border-2 border-dashed border-slate-300 bg-paper p-4 sm:p-5 text-center transition hover:border-indigoDeep/60 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigoDeep">
+                  <input id="log-image-input" type="file" accept="image/*" multiple class="hidden" />
+                  <div class="space-y-1.5">
+                    <div class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-indigoDeep/10 text-indigoDeep font-bold text-base">
+                      ＋
+                    </div>
+                    <p class="text-xs sm:text-sm font-semibold text-indigoDeep">
+                      點擊選擇圖片、拖曳圖片至此，或直接按 Ctrl / Cmd + V 貼上截圖
+                    </p>
+                    <p class="text-[11px] text-inkSubtle leading-relaxed">
+                      系統會自動壓縮圖片並轉存於瀏覽器本機（單筆最多 6 張，自動縮放至最適閱讀解析度以節省儲存空間）。
+                    </p>
+                  </div>
+                </div>
+
+                <!-- 圖片壓縮處理中提示 -->
+                <div id="image-processing-indicator" class="hidden mt-2 text-xs font-semibold text-indigoDeep flex items-center gap-2">
+                  <span>正在壓縮與處理圖片中，請稍候...</span>
+                </div>
+
+                <!-- 目前已附加的圖片縮圖預覽列（支援新增與移除） -->
+                <div id="form-images-preview" class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+              </div>
+
+              <!-- 複習重點備註（提醒保持內容一致） -->
+              <div>
+                <label for="log-consistency-note" class="block text-sm font-semibold text-ink mb-1.5">
+                  原始記憶重點／保持內容一致提醒
+                </label>
+                <input id="log-consistency-note" type="text" placeholder="例如：依課本表格三點原則記憶，複習時不自行修改分類或增刪例外條件" class="w-full rounded-xl border border-slate-300 bg-paper px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-indigoDeep focus:border-indigoDeep" />
+                <p class="mt-1 text-xs text-sage font-medium">
+                  腦科學提醒：複習內容必須與原本記住的內容相同，避免更改造成記憶干擾。
+                </p>
+              </div>
+
+              <!-- 儲存按鈕 -->
+              <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <button id="submit-log-btn" type="submit" class="flex-1 py-3 px-5 rounded-xl bg-indigoDeep hover:bg-indigoSoft text-white text-sm font-bold shadow-sm transition cursor-pointer">
+                  建立海馬迴複習排程
+                </button>
+                <button id="reset-form-btn" type="button" class="py-3 px-4 rounded-xl bg-paperMuted hover:bg-slate-200/80 text-inkSubtle text-sm font-semibold transition cursor-pointer">
+                  清空欄位
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- 右側即時預覽：四階段海馬迴複習日推算 -->
+          <div class="lg:col-span-5 space-y-5">
+            <div class="bg-paperCard border border-slate-200/90 rounded-3xl p-6 shadow-soft">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <h3 class="text-lg font-bold text-indigoDeep">四階段複習日期預覽</h3>
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-sage/15 text-sage">約 2 個月完成</span>
+              </div>
+              <p class="text-xs text-inkSubtle leading-relaxed mb-4">
+                根據你所選的學習日期，系統自動推算每次複習的時間差：
+              </p>
+
+              <!-- 第四次複習計算方式選擇（+1個自然月 vs +28天） -->
+              <div class="mb-4 p-3 rounded-2xl bg-paper border border-slate-200/80 space-y-2">
+                <div class="text-xs font-semibold text-ink">第 4 次複習（一個月後）計算規則：</div>
+                <div class="flex items-center gap-2 text-xs">
+                  <button id="rule-month-btn" type="button" class="rule-toggle-btn flex-1 py-1.5 px-2.5 rounded-lg font-semibold border transition cursor-pointer">
+                    自然月（+1 個月）
+                  </button>
+                  <button id="rule-28days-btn" type="button" class="rule-toggle-btn flex-1 py-1.5 px-2.5 rounded-lg font-semibold border transition cursor-pointer">
+                    固定週期（+28 天）
+                  </button>
+                </div>
+              </div>
+
+              <div id="live-schedule-preview" class="space-y-2.5">
+                <!-- 動態顯示第 1～4 次複習日期 -->
+              </div>
+            </div>
+
+            <!-- 記憶防干擾守則卡片 -->
+            <div class="bg-amber-50/80 border border-amberWarm/30 rounded-3xl p-5 space-y-2">
+              <div class="flex items-center gap-2 text-amberWarm font-bold text-sm">
+                <span>★</span>
+                <span>為什麼複習時「不要隨意改內容」？</span>
+              </div>
+              <p class="text-xs sm:text-sm text-inkSubtle leading-relaxed">
+                海馬迴正在建立穩定的神經連結時，若今天背 A、下次複習卻改成 B 或大幅改寫原本的記憶脈絡，容易產生記憶干擾，導致考場上提取卡頓。若真的發現筆記有誤，建議在「原始記憶重點」中清楚標註，再按原節奏複習。
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 已建立的學習紀錄快速管理列表 -->
+        <div class="bg-paperCard border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-soft space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-lg sm:text-xl font-bold text-indigoDeep">已建立的學習紀錄</h3>
+              <p class="text-xs sm:text-sm text-inkSubtle">點擊「修改」可更新學習日期或內容並重算排程；點擊「刪除」可移除該筆紀錄。</p>
+            </div>
+            <span id="logs-count-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-indigoDeep/10 text-indigoDeep self-start sm:self-auto">
+              共 0 筆紀錄
+            </span>
+          </div>
+
+          <div id="study-logs-list" class="space-y-3">
+            <!-- 動態產生學習紀錄列表 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- 分頁 3：科目分類管理與總覽（Subjects & All Schedules）                -->
+      <!-- ===================================================================== -->
+      <section id="view-overview" class="tab-view hidden space-y-6 fade-in">
+        <!-- 科目分類管理區塊 -->
+        <div class="bg-paperCard border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-soft space-y-6">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-5">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-indigoDeep">科目分類管理</h2>
+              <p class="text-xs sm:text-sm text-inkSubtle mt-1">
+                預設提供「英文、國文、護理」，你也可以新增自訂科目、修改名稱或調整標籤顏色。
+              </p>
+              <p id="storage-usage-text" class="text-[11px] font-semibold text-indigoDeep/80 mt-1">
+                本機儲存空間用量計算中...
+              </p>
+            </div>
+
+            <!-- 備份匯出 / 匯入按鈕 -->
+            <div class="flex items-center gap-2 flex-wrap">
+              <button id="export-json-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-paperMuted hover:bg-slate-200/80 text-ink transition cursor-pointer">
+                匯出 JSON 備份
+              </button>
+              <label class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-paperMuted hover:bg-slate-200/80 text-ink transition cursor-pointer">
+                <span>匯入 JSON 備份</span>
+                <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- 新增科目表單 -->
+          <form id="add-subject-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-paper p-4 rounded-2xl border border-slate-200/80">
+            <div class="sm:col-span-6">
+              <label for="new-subject-input" class="sr-only">新科目名稱</label>
+              <input id="new-subject-input" type="text" maxlength="20" required placeholder="輸入新科目名稱，例如：病理學、兒科護理、日文..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep" />
+            </div>
+            <div class="sm:col-span-3">
+              <label for="new-subject-color" class="sr-only">標籤顏色</label>
+              <select id="new-subject-color" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep cursor-pointer">
+                <option value="indigo">深靛藍</option>
+                <option value="sage">鼠尾草綠</option>
+                <option value="amber">琥珀橘</option>
+                <option value="plum">靜謐紫</option>
+                <option value="teal">青石綠</option>
+              </select>
+            </div>
+            <div class="sm:col-span-3">
+              <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigoDeep hover:bg-indigoSoft text-white text-sm font-semibold transition cursor-pointer">
+                ＋ 新增科目
+              </button>
+            </div>
+          </form>
+
+          <!-- 科目卡片清單 -->
+          <div id="subjects-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- 動態產生科目管理卡片 -->
+          </div>
+        </div>
+
+        <!-- 完整排程總覽與時間軸 -->
+        <div class="bg-paperCard border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-soft space-y-5">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-indigoDeep">完整四階段複習排程總覽</h2>
+              <p class="text-xs sm:text-sm text-inkSubtle mt-1">
+                檢視每個學習項目的第 1 次（+1天）、第 2 次（+1週）、第 3 次（+2週）、第 4 次（+1個月）複習日期與完成狀態。
+              </p>
+            </div>
+            <div id="overview-subject-filters" class="flex items-center gap-1.5 flex-wrap">
+              <!-- 動態產生總覽科目篩選 -->
+            </div>
+          </div>
+
+          <div id="overview-schedule-list" class="space-y-4">
+            <!-- 動態產生完整排程卡片 -->
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="border-t border-slate-200/80 bg-paperMuted/60 py-5 px-4 text-center text-xs text-inkSubtle">
+      <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+        <span>海馬迴高效腦科學複習計畫 • 複習內容需保持一致，讓必要資訊進入大腦皮質</span>
+        <span id="footer-storage-badge">資料自動儲存於瀏覽器本機（localStorage）</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 重新命名科目 Modal -->
+  <div id="rename-subject-modal" class="app-modal fixed inset-0 z-50 items-center justify-center bg-slate-900/45 p-4">
+    <div class="bg-paperCard border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-xl fade-in">
+      <h3 class="text-lg font-bold text-indigoDeep">修改科目名稱</h3>
+      <p class="text-xs text-inkSubtle mt-1">更新科目名稱後，所有相關的學習紀錄也會同步顯示新名稱。</p>
+      <form id="rename-subject-form" class="mt-4 space-y-4">
+        <input id="rename-subject-id" type="hidden" />
+        <div>
+          <label for="rename-subject-input" class="block text-xs font-semibold text-ink mb-1">科目名稱</label>
+          <input id="rename-subject-input" type="text" maxlength="20" required class="w-full rounded-xl border border-slate-300 bg-paper px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep" />
+        </div>
+        <div class="flex justify-end gap-2.5">
+          <button id="rename-subject-cancel" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-paperMuted hover:bg-slate-200 active:scale-[0.98] text-inkSubtle cursor-pointer">
+            取消
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigoDeep hover:bg-indigoSoft active:scale-[0.98] text-white cursor-pointer">
+            儲存名稱
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 修改學習紀錄 Modal（支援直接修改日期、科目、內容與增減附圖） -->
+  <div id="edit-log-modal" class="app-modal fixed inset-0 z-50 items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-paperCard border border-slate-200 rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl fade-in max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-3 pb-4 border-b border-slate-100">
+        <div>
+          <span class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigoDeep/10 text-indigoDeep mb-1">
+            修改學習紀錄
+          </span>
+          <h3 class="text-lg sm:text-xl font-bold text-indigoDeep">編輯內容與附帶圖片</h3>
+        </div>
+        <button id="edit-modal-close-btn" type="button" aria-label="關閉修改視窗" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-paperMuted hover:bg-slate-200/80 active:scale-[0.98] text-inkSubtle transition cursor-pointer">
+          ✕ 關閉
+        </button>
+      </div>
+
+      <form id="modal-edit-log-form" class="mt-5 space-y-4">
+        <input id="modal-log-id" type="hidden" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="modal-log-date" class="block text-xs font-semibold text-ink mb-1">學習日期 *</label>
+            <input id="modal-log-date" type="date" required class="w-full rounded-xl border border-slate-300 bg-paper px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigoDeep" />
+          </div>
+          <div>
+            <label for="modal-log-subject" class="block text-xs font-semibold text-ink mb-1">科目分類 *</label>
+            <select id="modal-log-subject" required class="w-full rounded-xl border border-slate-300 bg-paper px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigoDeep cursor-pointer"></select>
+          </div>
+        </div>
+
+        <div>
+          <label for="modal-log-content" class="block text-xs font-semibold text-ink mb-1">今天讀了什麼 *</label>
+          <textarea id="modal-log-content" rows="3" required class="w-full rounded-xl border border-slate-300 bg-paper px-3.5 py-2 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigoDeep"></textarea>
+        </div>
+
+        <div>
+          <label for="modal-log-note" class="block text-xs font-semibold text-ink mb-1">原始記憶重點／保持內容一致提醒</label>
+          <input id="modal-log-note" type="text" class="w-full rounded-xl border border-slate-300 bg-paper px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep" />
+        </div>
+
+        <!-- Modal 內的圖片管理區 -->
+        <div class="rounded-2xl bg-paper border border-slate-200/80 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-indigoDeep">附帶圖片管理（可新增或移除）</span>
+            <div class="flex items-center gap-2">
+              <span id="modal-images-count" class="text-xs font-semibold text-inkSubtle">0 / 6 張</span>
+              <label class="px-3 py-1.5 rounded-xl bg-indigoDeep hover:bg-indigoSoft text-white text-xs font-semibold transition cursor-pointer">
+                <span>＋ 新增圖片</span>
+                <input id="modal-image-input" type="file" accept="image/*" multiple class="hidden" />
+              </label>
+            </div>
+          </div>
+          <p class="text-[11px] text-inkSubtle">
+            在此視窗中也可以直接按 Ctrl / Cmd + V 貼上圖片；點擊縮圖可放大檢視，點擊「移除」可刪除單張圖片。
+          </p>
+          <div id="modal-images-preview" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button id="modal-cancel-btn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-paperMuted hover:bg-slate-200/80 text-inkSubtle transition cursor-pointer">
+            取消
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-indigoDeep hover:bg-indigoSoft text-white transition cursor-pointer">
+            儲存變更並更新排程
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 海馬迴高效腦科學複習計畫 — 核心狀態與排程引擎
+     * =========================================================================
+     * 四階段排程規則（以學習日期為基準）：
+     * 1. 第 1 次複習：學習後的第二天（學習日 + 1 天）
+     * 2. 第 2 次複習：第一次複習的一週後（第 1 次 + 7 天 = 學習日 + 8 天）
+     * 3. 第 3 次複習：第二次複習的兩週後（第 2 次 + 14 天 = 學習日 + 22 天）
+     * 4. 第 4 次複習：第三次複習的一個月後（預設自然月 +1 個月，或可切換 +28 天）
+     */
+
+    const STORAGE_KEY = 'hippocampus_review_app_v1';
+    const MAX_IMAGES_PER_LOG = 6;
+    const MAX_IMAGE_DIMENSION = 1280; // 壓縮後最長邊上限（px）
+    const JPEG_QUALITY = 0.78;        // 壓縮品質
+
+    const COLOR_STYLES = {
+      indigo: {
+        label: '深靛藍',
+        badge: 'bg-indigoDeep/12 text-indigoDeep border-indigoDeep/20',
+        dot: 'bg-indigoDeep'
+      },
+      sage: {
+        label: '鼠尾草綠',
+        badge: 'bg-sage/15 text-sage border-sage/25',
+        dot: 'bg-sage'
+      },
+      amber: {
+        label: '琥珀橘',
+        badge: 'bg-amberWarm/15 text-amberWarm border-amberWarm/25',
+        dot: 'bg-amberWarm'
+      },
+      plum: {
+        label: '靜謐紫',
+        badge: 'bg-purple-800/12 text-purple-900 border-purple-800/20',
+        dot: 'bg-purple-800'
+      },
+      teal: {
+        label: '青石綠',
+        badge: 'bg-teal-800/12 text-teal-900 border-teal-800/20',
+        dot: 'bg-teal-800'
+      }
+    };
+
+    const STAGE_META = [
+      { stage: 1, name: '第 1 次複習', ruleLabel: '學習後第二天（+1天）' },
+      { stage: 2, name: '第 2 次複習', ruleLabel: '第一次一週後（+7天）' },
+      { stage: 3, name: '第 3 次複習', ruleLabel: '第二次兩週後（+14天）' },
+      { stage: 4, name: '第 4 次複習', ruleLabel: '第三次一個月後' }
+    ];
+
+    /**
+     * 取得本地端今天日期字串 YYYY-MM-DD（避免 UTC 時區偏移導致跨日誤差）
+     */
+    function getLocalTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    /**
+     * 將 YYYY-MM-DD 安全轉為本地中午 Date 物件，避免日光節約或時區邊界問題
+     */
+    function parseDateStr(dateStr) {
+      if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        return parseDateStr(getLocalTodayStr());
+      }
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d, 12, 0, 0, 0);
+    }
+
+    /**
+     * 將 Date 物件格式化為 YYYY-MM-DD
+     */
+    function formatDateStr(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    /**
+     * 增加天數
+     */
+    function addDays(dateStr, days) {
+      const dt = parseDateStr(dateStr);
+      dt.setDate(dt.getDate() + days);
+      return formatDateStr(dt);
+    }
+
+    /**
+     * 增加一個自然月（若目標月份天數較少，如 1/31 + 1 個月，會自動貼合該月最後一天）
+     */
+    function addOneCalendarMonth(dateStr) {
+      const dt = parseDateStr(dateStr);
+      const targetYear = dt.getFullYear();
+      const targetMonth = dt.getMonth() + 1;
+      const originalDay = dt.getDate();
+
+      // 該目標月份的最大天數（day = 0 代表前一個月的最後一天）
+      const lastDayOfTargetMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
+      const clampedDay = Math.min(originalDay, lastDayOfTargetMonth);
+
+      return formatDateStr(new Date(targetYear, targetMonth, clampedDay, 12, 0, 0, 0));
+    }
+
+    /**
+     * 計算單筆學習紀錄的四次複習日期陣列
+     * @param {string} studyDateStr - 學習日期 YYYY-MM-DD
+     * @param {'month'|'28days'} fourthStageMode - 第 4 次複習計算模式
+     */
+    function computeReviewDates(studyDateStr, fourthStageMode = 'month') {
+      const r1 = addDays(studyDateStr, 1);       // 學習後第二天（+1天）
+      const r2 = addDays(r1, 7);               // 第一次複習的一週後（+7天，即學習日+8天）
+      const r3 = addDays(r2, 14);              // 第二次複習的兩週後（+14天，即學習日+22天）
+      const r4 = fourthStageMode === '28days'
+        ? addDays(r3, 28)
+        : addOneCalendarMonth(r3);
+
+      return [
+        { stage: 1, date: r1, offsetText: '學習日 + 1 天' },
+        { stage: 2, date: r2, offsetText: '第1次 + 7 天' },
+        { stage: 3, date: r3, offsetText: '第2次 + 14 天' },
+        {
+          stage: 4,
+          date: r4,
+          offsetText: fourthStageMode === '28days' ? '第3次 + 28 天' : '第3次 + 1 個月'
+        }
+      ];
+    }
+
+    /**
+     * 格式化中文日期顯示（例如：2026年11月30日（一））
+     */
+    function formatChineseDate(dateStr, includeWeekday = true) {
+      const dt = parseDateStr(dateStr);
+      const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+      const y = dt.getFullYear();
+      const m = dt.getMonth() + 1;
+      const d = dt.getDate();
+      const w = weekdays[dt.getDay()];
+      return includeWeekday ? `${y}年${m}月${d}日（${w}）` : `${y}年${m}月${d}日`;
+    }
+
+    /**
+     * 產生唯一 ID
+     */
+    function generateId(prefix = 'id') {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    /**
+     * 跳脫 HTML 特殊字元，防範 XSS
+     */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * 建立示範初始資料（讓使用者一打開就能看到今日封面、分類與排程運作）
+     */
+    function createSeedData() {
+      const today = getLocalTodayStr();
+      // 讓其中一筆在昨天學習，這樣今天剛好是「第 1 次複習」
+      const yesterday = addDays(today, -1);
+      // 讓一筆在 8 天前學習，這樣今天剛好是「第 2 次複習」
+      const eightDaysAgo = addDays(today, -8);
+
+      const subjects = [
+        { id: 'sub_eng', name: '英文', color: 'indigo' },
+        { id: 'sub_chi', name: '國文', color: 'amber' },
+        { id: 'sub_nur', name: '護理', color: 'sage' }
+      ];
+
+      const logs = [
+        {
+          id: 'log_seed_1',
+          subjectId: 'sub_nur',
+          studyDate: yesterday,
+          content: '內外科護理：心衰竭病人照護重點 — 觀察呼吸困難、端坐呼吸、下肢水腫與每日量體重變化，以及毛地黃（Digoxin）給藥前測量心尖脈。',
+          consistencyNote: '依課本四大照護重點複習，不自行更動給藥安全檢核條件',
+          completedStages: {},
+          createdAt: Date.now() - 86400000
+        },
+        {
+          id: 'log_seed_2',
+          subjectId: 'sub_eng',
+          studyDate: eightDaysAgo,
+          content: '常春藤高頻字彙 Unit 5：consolidate（鞏固）、retention（記憶保留）、crucial（至關重要的）、interfere（干擾）搭配例句。',
+          consistencyNote: '維持原本背誦的詞性與核心搭配詞，避免混入同義辨析干擾',
+          completedStages: { 1: true },
+          createdAt: Date.now() - 86400000 * 8
+        },
+        {
+          id: 'log_seed_3',
+          subjectId: 'sub_chi',
+          studyDate: today,
+          content: '古文十五篇與國學常識：〈師說〉韓愈論師道 — 「古之學者必有師。師者，所以傳道、受業、解惑也」與「道之所存，師之所存也」段落結構。',
+          consistencyNote: '按照原本整理的段落大意複習，不任意改寫關鍵句解釋',
+          completedStages: {},
+          createdAt: Date.now()
+        }
+      ];
+
+      return {
+        subjects,
+        logs,
+        fourthStageMode: 'month'
+      };
+    }
+
+    /**
+     * 應用程式狀態管理
+     */
+    const state = {
+      activeTab: 'cover',
+      selectedDate: getLocalTodayStr(),
+      coverSubjectFilter: 'ALL',
+      overviewSubjectFilter: 'ALL',
+      hideCompletedOnCover: false,
+      fourthStageMode: 'month',
+      subjects: [],
+      logs: []
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const seed = createSeedData();
+          state.subjects = seed.subjects;
+          state.logs = seed.logs;
+          state.fourthStageMode = seed.fourthStageMode;
+          saveState();
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        state.subjects = Array.isArray(parsed.subjects) && parsed.subjects.length > 0
+          ? parsed.subjects
+          : createSeedData().subjects;
+        state.logs = Array.isArray(parsed.logs) ? parsed.logs : [];
+        state.fourthStageMode = parsed.fourthStageMode === '28days' ? '28days' : 'month';
+      } catch (err) {
+        console.error('讀取本機儲存失敗，改用預設資料：', err);
+        const seed = createSeedData();
+        state.subjects = seed.subjects;
+        state.logs = seed.logs;
+        state.fourthStageMode = seed.fourthStageMode;
+      }
+    }
+
+    function saveState() {
+      try {
+        const serialized = JSON.stringify({
+          subjects: state.subjects,
+          logs: state.logs,
+          fourthStageMode: state.fourthStageMode
+        });
+        localStorage.setItem(STORAGE_KEY, serialized);
+        updateStorageUsageDisplay(serialized);
+        return true;
+      } catch (err) {
+        console.error('儲存至 localStorage 失敗：', err);
+        const isQuota = err && (
+          err.name === 'QuotaExceededError' ||
+          err.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+          err.code === 22 ||
+          err.code === 1014
+        );
+        if (isQuota) {
+          showToast('瀏覽器儲存空間（localStorage）已達上限！建議移除部分圖片或匯出 JSON 備份後清理舊紀錄。', 'warning');
+        } else {
+          showToast('儲存資料時發生錯誤，請稍後再試或匯出 JSON 備份。', 'warning');
+        }
+        return false;
+      }
+    }
+
+    /**
+     * 更新本機儲存空間用量顯示與容量提醒
+     */
+    function updateStorageUsageDisplay(serializedStr) {
+      try {
+        const raw = typeof serializedStr === 'string'
+          ? serializedStr
+          : (localStorage.getItem(STORAGE_KEY) || '');
+        // UTF-16 字元粗估位元組數（與 localStorage 實際佔用相近）
+        const bytes = raw.length * 2;
+        const kb = (bytes / 1024).toFixed(1);
+        const mb = (bytes / (1024 * 1024)).toFixed(2);
+        const estimatedLimitBytes = 5 * 1024 * 1024; // 常見瀏覽器約 5MB 上限
+        const percent = Math.min(100, Math.round((bytes / estimatedLimitBytes) * 100));
+
+        const usageEl = document.getElementById('storage-usage-text');
+        if (usageEl) {
+          usageEl.textContent = `本機儲存空間已使用約 ${kb} KB（${mb} MB，約 ${percent}% 參考上限）${percent >= 80 ? ' — 空間偏高，建議匯出備份或精簡圖片' : ''}`;
+        }
+
+        const footerBadge = document.getElementById('footer-storage-badge');
+        if (footerBadge) {
+          footerBadge.textContent = `本機儲存：${mb} MB（${percent}%）`;
+        }
+      } catch (err) {
+        console.warn('計算儲存空間用量失敗：', err);
+      }
+    }
+
+    /**
+     * 彈窗顯示／隱藏輔助函式（確保 display 與 pointer-events 同步切換）
+     */
+    function setModalOpen(modalEl, open) {
+      if (!modalEl) return;
+      if (open) {
+        modalEl.classList.remove('hidden');
+        modalEl.classList.add('flex', 'is-open');
+      } else {
+        modalEl.classList.add('hidden');
+        modalEl.classList.remove('flex', 'is-open');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 圖片壓縮、Data URL 轉換與燈箱預覽模組
+     * =========================================================================
+     */
+
+    // 目前表單編輯中的圖片暫存陣列（每項為 { id, name, dataUrl }）
+    let formDraftImages = [];
+    // 目前修改 Modal 編輯中的圖片暫存陣列
+    let modalDraftImages = [];
+    // 目前燈箱檢視狀態
+    const lightboxState = {
+      items: [],
+      index: 0,
+      contextTitle: ''
+    };
+
+    /**
+     * 讀取單一 File 並透過 Canvas 壓縮為精簡 Data URL（JPEG / 保留透明 PNG 視情況）
+     */
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type || !file.type.startsWith('image/')) {
+          reject(new Error('僅支援圖片檔案格式。'));
+          return;
+        }
+
+        // 單檔原始大小防呆（超過 25MB 提示）
+        if (file.size > 25 * 1024 * 1024) {
+          reject(new Error(`圖片「${file.name || '未命名圖片'}」檔案過大（超過 25MB），請選擇較小的圖片。`));
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('讀取圖片檔案失敗。'));
+        reader.onload = evt => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('無法解析此圖片內容，可能已損毀或不支援。'));
+          img.onload = () => {
+            try {
+              let width = img.naturalWidth || img.width;
+              let height = img.naturalHeight || img.height;
+
+              if (!width || !height) {
+                reject(new Error('無法取得圖片尺寸。'));
+                return;
+              }
+
+              // 等比例縮放至 MAX_IMAGE_DIMENSION 以內
+              if (width > MAX_IMAGE_DIMENSION || height > MAX_IMAGE_DIMENSION) {
+                if (width >= height) {
+                  height = Math.round((height * MAX_IMAGE_DIMENSION) / width);
+                  width = MAX_IMAGE_DIMENSION;
+                } else {
+                  width = Math.round((width * MAX_IMAGE_DIMENSION) / height);
+                  height = MAX_IMAGE_DIMENSION;
+                }
+              }
+
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              if (!ctx) {
+                reject(new Error('瀏覽器不支援 Canvas 圖片處理。'));
+                return;
+              }
+
+              // 填白底避免透明 PNG 轉 JPEG 變黑
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(0, 0, width, height);
+              ctx.drawImage(img, 0, 0, width, height);
+
+              const dataUrl = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+              resolve({
+                id: generateId('img'),
+                name: file.name || `學習筆記_${Date.now()}.jpg`,
+                dataUrl
+              });
+            } catch (err) {
+              reject(err);
+            }
+          };
+          img.src = String(evt.target.result || '');
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /**
+     * 批次處理多張圖片並加入目標草稿陣列
+     */
+    async function appendCompressedImages(files, targetArray, onUpdated, processingElId) {
+      const fileList = Array.from(files || []).filter(f => f && f.type && f.type.startsWith('image/'));
+      if (fileList.length === 0) {
+        showToast('未偵測到有效的圖片檔案。', 'warning');
+        return;
+      }
+
+      const remainingSlots = MAX_IMAGES_PER_LOG - targetArray.length;
+      if (remainingSlots <= 0) {
+        showToast(`每筆學習紀錄最多可附加 ${MAX_IMAGES_PER_LOG} 張圖片，請先移除部分圖片。`, 'warning');
+        return;
+      }
+
+      const filesToProcess = fileList.slice(0, remainingSlots);
+      if (fileList.length > remainingSlots) {
+        showToast(`已達上限 ${MAX_IMAGES_PER_LOG} 張，僅處理前 ${remainingSlots} 張圖片。`, 'info');
+      }
+
+      const indicator = processingElId ? document.getElementById(processingElId) : null;
+      if (indicator) indicator.classList.remove('hidden');
+
+      let successCount = 0;
+      for (const file of filesToProcess) {
+        try {
+          const compressed = await compressImageFile(file);
+          targetArray.push(compressed);
+          successCount += 1;
+        } catch (err) {
+          console.warn('圖片壓縮略過：', err);
+          showToast(err.message || '有一張圖片處理失敗，已略過。', 'warning');
+        }
+      }
+
+      if (indicator) indicator.classList.add('hidden');
+      if (typeof onUpdated === 'function') onUpdated();
+
+      if (successCount > 0) {
+        showToast(`已壓縮並加入 ${successCount} 張圖片。`, 'success');
+      }
+    }
+
+    /**
+     * 渲染圖片縮圖列表（可選支援刪除按鈕）
+     */
+    function renderImageGridHtml(images, options = {}) {
+      const { removable = false, prefix = 'img', caption = '學習筆記圖片' } = options;
+      if (!Array.isArray(images) || images.length === 0) return '';
+
+      return images.map((img, idx) => `
+        <div class="group relative rounded-xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
+          <button type="button" data-lightbox-prefix="${escapeHtml(prefix)}" data-lightbox-index="${idx}" data-lightbox-caption="${escapeHtml(caption)}" class="lightbox-trigger block w-full aspect-[4/3] overflow-hidden bg-slate-100 cursor-pointer focus:outline-none">
+            <img src="${img.dataUrl}" alt="${escapeHtml(img.name || caption)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-200" />
+          </button>
+          <div class="px-2 py-1.5 flex items-center justify-between gap-1 bg-white border-t border-slate-100">
+            <span class="text-[11px] text-inkSubtle truncate">${escapeHtml(img.name || `圖片 ${idx + 1}`)}</span>
+            ${removable ? `
+              <button type="button" data-remove-img-id="${escapeHtml(img.id)}" class="remove-img-btn text-[11px] font-bold text-amberWarm hover:underline shrink-0 cursor-pointer">
+                移除
+              </button>
+            ` : `
+              <span class="text-[10px] font-semibold text-indigoDeep shrink-0">放大</span>
+            `}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /**
+     * 開啟燈箱預覽
+     */
+    function openLightbox(images, startIndex = 0, caption = '學習筆記圖片預覽') {
+      if (!Array.isArray(images) || images.length === 0) return;
+      lightboxState.items = images;
+      lightboxState.index = Math.max(0, Math.min(startIndex, images.length - 1));
+      lightboxState.contextTitle = caption;
+
+      const modal = document.getElementById('image-lightbox-modal');
+      setModalOpen(modal, true);
+      updateLightboxDisplay();
+    }
+
+    function updateLightboxDisplay() {
+      const current = lightboxState.items[lightboxState.index];
+      if (!current) return;
+
+      document.getElementById('lightbox-img').src = current.dataUrl;
+      document.getElementById('lightbox-img').alt = current.name || lightboxState.contextTitle;
+      document.getElementById('lightbox-caption').textContent = `${lightboxState.contextTitle} — ${current.name || ''}`;
+      document.getElementById('lightbox-counter').textContent = `第 ${lightboxState.index + 1} / ${lightboxState.items.length} 張`;
+
+      const prevBtn = document.getElementById('lightbox-prev-btn');
+      const nextBtn = document.getElementById('lightbox-next-btn');
+      const hasMultiple = lightboxState.items.length > 1;
+      prevBtn.disabled = !hasMultiple;
+      nextBtn.disabled = !hasMultiple;
+      prevBtn.classList.toggle('opacity-40', !hasMultiple);
+      nextBtn.classList.toggle('opacity-40', !hasMultiple);
+    }
+
+    function closeLightbox() {
+      const modal = document.getElementById('image-lightbox-modal');
+      setModalOpen(modal, false);
+      document.getElementById('lightbox-img').src = '';
+    }
+
+    /**
+     * 渲染主表單草稿圖片區
+     */
+    function renderFormDraftImages() {
+      const container = document.getElementById('form-images-preview');
+      const countLabel = document.getElementById('log-images-count-label');
+      countLabel.textContent = `${formDraftImages.length} / ${MAX_IMAGES_PER_LOG} 張`;
+
+      if (formDraftImages.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = renderImageGridHtml(formDraftImages, {
+        removable: true,
+        prefix: 'form_draft',
+        caption: '表單附加圖片'
+      });
+
+      container.querySelectorAll('.remove-img-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const id = btn.dataset.removeImgId;
+          formDraftImages = formDraftImages.filter(img => img.id !== id);
+          renderFormDraftImages();
+        });
+      });
+
+      container.querySelectorAll('.lightbox-trigger').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.lightboxIndex);
+          openLightbox(formDraftImages, idx, '學習紀錄附圖預覽');
+        });
+      });
+    }
+
+    /**
+     * 渲染修改 Modal 草稿圖片區
+     */
+    function renderModalDraftImages() {
+      const container = document.getElementById('modal-images-preview');
+      const countLabel = document.getElementById('modal-images-count');
+      countLabel.textContent = `${modalDraftImages.length} / ${MAX_IMAGES_PER_LOG} 張`;
+
+      if (modalDraftImages.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full text-xs text-inkSubtle py-3 text-center">
+            目前沒有附帶圖片，可點擊上方「＋ 新增圖片」或直接貼上圖片。
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = renderImageGridHtml(modalDraftImages, {
+        removable: true,
+        prefix: 'modal_draft',
+        caption: '修改紀錄附圖'
+      });
+
+      container.querySelectorAll('.remove-img-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const id = btn.dataset.removeImgId;
+          modalDraftImages = modalDraftImages.filter(img => img.id !== id);
+          renderModalDraftImages();
+        });
+      });
+
+      container.querySelectorAll('.lightbox-trigger').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.lightboxIndex);
+          openLightbox(modalDraftImages, idx, '修改紀錄附圖預覽');
+        });
+      });
+    }
+
+    /**
+     * 開啟「修改學習紀錄」Modal（支援從封面卡片、總覽或紀錄列表直接修改）
+     */
+    function openEditLogModal(logId) {
+      const log = state.logs.find(l => l.id === logId);
+      if (!log) return;
+
+      const subSelect = document.getElementById('modal-log-subject');
+      subSelect.innerHTML = state.subjects.map(sub => `
+        <option value="${escapeHtml(sub.id)}">${escapeHtml(sub.name)}</option>
+      `).join('');
+
+      document.getElementById('modal-log-id').value = log.id;
+      document.getElementById('modal-log-date').value = log.studyDate;
+      subSelect.value = log.subjectId;
+      document.getElementById('modal-log-content').value = log.content;
+      document.getElementById('modal-log-note').value = log.consistencyNote || '';
+
+      modalDraftImages = Array.isArray(log.images)
+        ? log.images.map(img => ({ ...img }))
+        : [];
+      renderModalDraftImages();
+
+      const modal = document.getElementById('edit-log-modal');
+      setModalOpen(modal, true);
+    }
+
+    function closeEditLogModal() {
+      const modal = document.getElementById('edit-log-modal');
+      setModalOpen(modal, false);
+      modalDraftImages = [];
+    }
+
+    /**
+     * 吐司訊息通知（替代 alert）
+     */
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-indigoDeep text-white border-indigoDeep',
+        warning: 'bg-amberWarm text-white border-amberWarm',
+        info: 'bg-slate-800 text-white border-slate-700'
+      };
+      toast.className = `pointer-events-auto border rounded-2xl px-4 py-3 text-xs sm:text-sm font-medium shadow-lg flex items-center justify-between gap-3 fade-in ${styles[type] || styles.info}`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 2800);
+    }
+
+    /**
+     * 自訂確認視窗（替代 confirm）
+     */
+    function openConfirmModal({ title, message, okText = '確定', onConfirm }) {
+      const modal = document.getElementById('confirm-modal');
+      const titleEl = document.getElementById('confirm-title');
+      const msgEl = document.getElementById('confirm-message');
+      const okBtn = document.getElementById('confirm-ok-btn');
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+      titleEl.textContent = title;
+      msgEl.textContent = message;
+      okBtn.textContent = okText;
+
+      setModalOpen(modal, true);
+
+      const cleanup = () => {
+        setModalOpen(modal, false);
+        okBtn.removeEventListener('click', handleOk);
+        cancelBtn.removeEventListener('click', handleCancel);
+      };
+
+      const handleOk = () => {
+        cleanup();
+        if (typeof onConfirm === 'function') onConfirm();
+      };
+
+      const handleCancel = () => {
+        cleanup();
+      };
+
+      okBtn.addEventListener('click', handleOk);
+      cancelBtn.addEventListener('click', handleCancel);
+    }
+
+    /**
+     * 依 subjectId 取得科目物件（找不到時提供安全回退）
+     */
+    function getSubjectById(subjectId) {
+      return state.subjects.find(s => s.id === subjectId) || {
+        id: 'unknown',
+        name: '未分類',
+        color: 'indigo'
+      };
+    }
+
+    /**
+     * 取得指定日期需要複習的所有任務（含第 1～4 次階段資訊）
+     */
+    function getReviewsForDate(targetDateStr) {
+      const results = [];
+      for (const log of state.logs) {
+        const schedule = computeReviewDates(log.studyDate, state.fourthStageMode);
+        for (const item of schedule) {
+          if (item.date === targetDateStr) {
+            results.push({
+              log,
+              stage: item.stage,
+              reviewDate: item.date,
+              offsetText: item.offsetText,
+              completed: Boolean(log.completedStages && log.completedStages[item.stage])
+            });
+          }
+        }
+      }
+      // 未完成者排前，已完成者排後；同狀態則依複習次數與建立時間排序
+      results.sort((a, b) => {
+        if (a.completed !== b.completed) return a.completed ? 1 : -1;
+        if (a.stage !== b.stage) return a.stage - b.stage;
+        return (a.log.createdAt || 0) - (b.log.createdAt || 0);
+      });
+      return results;
+    }
+
+    /**
+     * =========================================================================
+     * 分頁切換與 UI 渲染
+     * =========================================================================
+     */
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.className = isActive
+          ? 'nav-tab flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigoDeep text-white shadow-xs transition cursor-pointer'
+          : 'nav-tab flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-inkSubtle hover:text-indigoDeep hover:bg-white/70 transition cursor-pointer';
+      });
+
+      document.querySelectorAll('.tab-view').forEach(sec => {
+        sec.classList.add('hidden');
+      });
+
+      const targetSection = document.getElementById(`view-${tabName}`);
+      if (targetSection) {
+        targetSection.classList.remove('hidden');
+      }
+
+      if (tabName === 'cover') renderCoverView();
+      if (tabName === 'log') renderLogView();
+      if (tabName === 'overview') renderOverviewView();
+    }
+
+    /**
+     * 渲染封面／今日複習首頁
+     */
+    function renderCoverView() {
+      const todayStr = getLocalTodayStr();
+      const isToday = state.selectedDate === todayStr;
+
+      const datePicker = document.getElementById('cover-date-picker');
+      datePicker.value = state.selectedDate;
+
+      document.getElementById('cover-date-badge-label').textContent = isToday
+        ? '今日海馬迴複習任務'
+        : '指定日期複習排程';
+      document.getElementById('cover-weekday-label').textContent = formatChineseDate(state.selectedDate, true);
+      document.getElementById('cover-main-heading').textContent = isToday
+        ? '今天要複習的東西'
+        : `${formatChineseDate(state.selectedDate, false)} 要複習的東西`;
+      document.getElementById('cover-formatted-date').textContent = isToday
+        ? `今天是 ${formatChineseDate(todayStr, true)}`
+        : `目前查看：${formatChineseDate(state.selectedDate, true)}（今天是 ${formatChineseDate(todayStr, false)}）`;
+
+      const allDayReviews = getReviewsForDate(state.selectedDate);
+      const totalCount = allDayReviews.length;
+      const doneCount = allDayReviews.filter(r => r.completed).length;
+      const pendingCount = totalCount - doneCount;
+
+      document.getElementById('cover-total-count').textContent = totalCount;
+      document.getElementById('cover-done-count').textContent = doneCount;
+      document.getElementById('cover-pending-count').textContent = pendingCount;
+
+      // 渲染科目篩選按鈕
+      const filterWrap = document.getElementById('cover-subject-filters');
+      const filterItems = [{ id: 'ALL', name: '全部科目' }, ...state.subjects];
+      filterWrap.innerHTML = filterItems.map(sub => {
+        const active = state.coverSubjectFilter === sub.id;
+        return `
+          <button type="button" data-cover-subject="${escapeHtml(sub.id)}" class="cover-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+            active
+              ? 'bg-indigoDeep text-white shadow-xs'
+              : 'bg-paperMuted text-inkSubtle hover:bg-slate-200/80 hover:text-ink'
+          }">
+            ${escapeHtml(sub.name)}
+          </button>
+        `;
+      }).join('');
+
+      // 綁定封面科目篩選事件
+      filterWrap.querySelectorAll('.cover-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.coverSubjectFilter = btn.dataset.coverSubject;
+          renderCoverView();
+        });
+      });
+
+      // 篩選任務
+      let filtered = allDayReviews;
+      if (state.coverSubjectFilter !== 'ALL') {
+        filtered = filtered.filter(r => r.log.subjectId === state.coverSubjectFilter);
+      }
+      if (state.hideCompletedOnCover) {
+        filtered = filtered.filter(r => !r.completed);
+      }
+
+      const container = document.getElementById('cover-tasks-container');
+      const emptyState = document.getElementById('cover-empty-state');
+
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        document.getElementById('cover-empty-title').textContent = totalCount === 0
+          ? `${formatChineseDate(state.selectedDate, false)} 沒有排定的複習任務`
+          : '目前篩選條件下沒有符合的複習項目';
+        document.getElementById('cover-empty-desc').textContent = totalCount === 0
+          ? '你可以立即記錄今天讀了什麼，系統會自動計算第 1、2、3、4 次複習日期！'
+          : '試著切換「全部科目」或取消勾選「隱藏已完成項目」。';
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      container.innerHTML = filtered.map(item => {
+        const sub = getSubjectById(item.log.subjectId);
+        const colorStyle = COLOR_STYLES[sub.color] || COLOR_STYLES.indigo;
+        const stageInfo = STAGE_META[item.stage - 1];
+        const logImages = Array.isArray(item.log.images) ? item.log.images : [];
+
+        return `
+          <article class="bg-paperCard rounded-2xl border ${item.completed ? 'border-sage/35 bg-sage/[0.03]' : 'border-slate-200/90'} p-5 shadow-card flex flex-col justify-between gap-4 transition hover:shadow-soft">
+            <div class="space-y-3">
+              <!-- 頂部：科目徽章 + 第幾次複習 -->
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border ${colorStyle.badge}">
+                    <span class="w-2 h-2 rounded-full ${colorStyle.dot}"></span>
+                    ${escapeHtml(sub.name)}
+                  </span>
+                  <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigoDeep/10 text-indigoDeep">
+                    ${escapeHtml(stageInfo.name)}
+                  </span>
+                </div>
+                <span class="text-[11px] font-medium text-inkSubtle">
+                  原始學習：${escapeHtml(formatChineseDate(item.log.studyDate, false))}
+                </span>
+              </div>
+
+              <!-- 複習內容主體 -->
+              <div class="space-y-1.5">
+                <p class="text-sm sm:text-base font-semibold text-ink leading-relaxed whitespace-pre-line ${item.completed ? 'line-through text-inkSubtle/75' : ''}">
+                  ${escapeHtml(item.log.content)}
+                </p>
+              </div>
+
+              ${logImages.length > 0 ? `
+                <div class="space-y-1.5">
+                  <div class="text-[11px] font-bold text-indigoDeep">附帶圖片（${logImages.length} 張，點擊放大）</div>
+                  <div data-log-images-id="${escapeHtml(item.log.id)}" data-log-caption="${escapeHtml(`${sub.name} — ${stageInfo.name}`)}" class="cover-card-images grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    ${logImages.map((img, i) => `
+                      <button type="button" data-img-idx="${i}" class="cover-img-btn relative aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 bg-slate-100 cursor-pointer group focus:outline-none">
+                        <img src="${img.dataUrl}" alt="${escapeHtml(img.name || '複習圖片')}" class="w-full h-full object-cover group-hover:scale-105 transition duration-200" />
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              <!-- 海馬迴內容一致提醒 -->
+              <div class="rounded-xl bg-paper px-3.5 py-2.5 border border-slate-200/70 text-xs text-inkSubtle flex items-start gap-2">
+                <span class="text-sage font-bold shrink-0 mt-0.5">記憶守則：</span>
+                <span class="leading-relaxed">
+                  ${item.log.consistencyNote
+                    ? escapeHtml(item.log.consistencyNote)
+                    : '請對照原本記住的內容複習，保持內容相同，避免隨意更改造成記憶干擾。'}
+                </span>
+              </div>
+            </div>
+
+            <!-- 底部：完成勾選與編輯按鈕 -->
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+              <button type="button" data-toggle-log="${escapeHtml(item.log.id)}" data-toggle-stage="${item.stage}" class="toggle-review-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                item.completed
+                  ? 'bg-sage text-white hover:bg-sage/90'
+                  : 'bg-paperMuted text-ink hover:bg-indigoDeep hover:text-white'
+              }">
+                <span>${item.completed ? '✓ 已完成本次複習' : '○ 標記為已完成'}</span>
+              </button>
+
+              <button type="button" data-edit-log="${escapeHtml(item.log.id)}" class="edit-log-btn text-xs font-semibold text-indigoDeep hover:underline px-2 py-1.5 cursor-pointer">
+                修改內容
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      // 綁定封面卡片圖片燈箱事件
+      container.querySelectorAll('.cover-img-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const wrap = btn.closest('.cover-card-images');
+          if (!wrap) return;
+          const targetLog = state.logs.find(l => l.id === wrap.dataset.logImagesId);
+          if (targetLog && Array.isArray(targetLog.images) && targetLog.images.length > 0) {
+            openLightbox(targetLog.images, Number(btn.dataset.imgIdx || 0), wrap.dataset.logCaption || '複習圖片');
+          }
+        });
+      });
+
+      // 綁定完成勾選事件
+      container.querySelectorAll('.toggle-review-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const logId = btn.dataset.toggleLog;
+          const stageNum = Number(btn.dataset.toggleStage);
+          toggleStageCompleted(logId, stageNum);
+        });
+      });
+
+      // 綁定修改事件（直接開啟修改 Modal 方便即時編輯與管理圖片）
+      container.querySelectorAll('.edit-log-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openEditLogModal(btn.dataset.editLog);
+        });
+      });
+    }
+
+    /**
+     * 切換某筆學習紀錄在特定階段的完成狀態
+     */
+    function toggleStageCompleted(logId, stageNum) {
+      const target = state.logs.find(l => l.id === logId);
+      if (!target) return;
+      if (!target.completedStages || typeof target.completedStages !== 'object') {
+        target.completedStages = {};
+      }
+      target.completedStages[stageNum] = !target.completedStages[stageNum];
+      saveState();
+
+      if (state.activeTab === 'cover') renderCoverView();
+      if (state.activeTab === 'overview') renderOverviewView();
+      if (state.activeTab === 'log') renderLogsList();
+
+      showToast(
+        target.completedStages[stageNum]
+          ? `已完成第 ${stageNum} 次複習，海馬迴又收到一次必要訊號！`
+          : `已取消第 ${stageNum} 次複習完成標記。`,
+        'success'
+      );
+    }
+
+    /**
+     * =========================================================================
+     * 分頁 2：新增與修改學習紀錄
+     * =========================================================================
+     */
+    function renderLogView() {
+      populateSubjectSelect();
+      updateFourthStageModeButtons();
+      renderLiveSchedulePreview();
+      renderLogsList();
+
+      const editingId = document.getElementById('editing-log-id').value;
+      const dateInput = document.getElementById('log-study-date');
+      if (!editingId && !dateInput.value) {
+        dateInput.value = getLocalTodayStr();
+      }
+    }
+
+    function populateSubjectSelect() {
+      const select = document.getElementById('log-subject-select');
+      const currentVal = select.value;
+      select.innerHTML = state.subjects.map(sub => `
+        <option value="${escapeHtml(sub.id)}">${escapeHtml(sub.name)}</option>
+      `).join('');
+
+      if (currentVal && state.subjects.some(s => s.id === currentVal)) {
+        select.value = currentVal;
+      } else if (state.subjects.length > 0) {
+        select.value = state.subjects[0].id;
+      }
+    }
+
+    function updateFourthStageModeButtons() {
+      const monthBtn = document.getElementById('rule-month-btn');
+      const daysBtn = document.getElementById('rule-28days-btn');
+
+      if (state.fourthStageMode === 'month') {
+        monthBtn.className = 'rule-toggle-btn flex-1 py-1.5 px-2.5 rounded-lg font-semibold border bg-indigoDeep text-white border-indigoDeep transition cursor-pointer';
+        daysBtn.className = 'rule-toggle-btn flex-1 py-1.5 px-2.5 rounded-lg font-semibold border bg-white text-inkSubtle border-slate-300 hover:border-indigoDeep transition cursor-pointer';
+      } else {
+        daysBtn.className = 'rule-toggle-btn flex-1 py-1.5 px-2.5 rounded-lg font-semibold border bg-indigoDeep text-white border-indigoDeep transition cursor-pointer';
+        monthBtn.className = 'rule-toggle-btn flex-1 py-1.5 px-2.5 rounded-lg font-semibold border bg-white text-inkSubtle border-slate-300 hover:border-indigoDeep transition cursor-pointer';
+      }
+    }
+
+    function renderLiveSchedulePreview() {
+      const dateInput = document.getElementById('log-study-date');
+      const baseDate = dateInput.value || getLocalTodayStr();
+      const schedule = computeReviewDates(baseDate, state.fourthStageMode);
+      const previewEl = document.getElementById('live-schedule-preview');
+
+      previewEl.innerHTML = `
+        <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-paperMuted/80 border border-slate-200/70 text-xs">
+          <span class="font-semibold text-inkSubtle">原始學習日</span>
+          <span class="font-bold text-indigoDeep">${escapeHtml(formatChineseDate(baseDate, true))}</span>
+        </div>
+        ${schedule.map(item => {
+          const meta = STAGE_META[item.stage - 1];
+          return `
+            <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-paper border border-slate-200/80">
+              <div>
+                <div class="text-xs font-bold text-indigoDeep">${escapeHtml(meta.name)}</div>
+                <div class="text-[11px] text-inkSubtle">${escapeHtml(item.offsetText)}</div>
+              </div>
+              <div class="text-xs sm:text-sm font-bold text-sage text-right">
+                ${escapeHtml(formatChineseDate(item.date, true))}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+    }
+
+    function resetLogForm() {
+      document.getElementById('editing-log-id').value = '';
+      document.getElementById('form-mode-badge').textContent = '新增學習紀錄';
+      document.getElementById('form-heading').textContent = '告訴我你今天讀了什麼';
+      document.getElementById('submit-log-btn').textContent = '建立海馬迴複習排程';
+      document.getElementById('cancel-edit-btn').classList.add('hidden');
+      document.getElementById('log-study-date').value = getLocalTodayStr();
+      document.getElementById('log-content').value = '';
+      document.getElementById('log-consistency-note').value = '';
+      formDraftImages = [];
+      renderFormDraftImages();
+      populateSubjectSelect();
+      renderLiveSchedulePreview();
+    }
+
+    function startEditingLog(logId) {
+      const log = state.logs.find(l => l.id === logId);
+      if (!log) return;
+
+      switchTab('log');
+      populateSubjectSelect();
+
+      document.getElementById('editing-log-id').value = log.id;
+      document.getElementById('form-mode-badge').textContent = '修改既有紀錄';
+      document.getElementById('form-heading').textContent = '修改學習內容或日期';
+      document.getElementById('submit-log-btn').textContent = '儲存修改並更新排程';
+      document.getElementById('cancel-edit-btn').classList.remove('hidden');
+
+      document.getElementById('log-study-date').value = log.studyDate;
+      document.getElementById('log-subject-select').value = log.subjectId;
+      document.getElementById('log-content').value = log.content;
+      document.getElementById('log-consistency-note').value = log.consistencyNote || '';
+
+      formDraftImages = Array.isArray(log.images)
+        ? log.images.map(img => ({ ...img }))
+        : [];
+      renderFormDraftImages();
+
+      renderLiveSchedulePreview();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderLogsList() {
+      const listEl = document.getElementById('study-logs-list');
+      const countBadge = document.getElementById('logs-count-badge');
+      countBadge.textContent = `共 ${state.logs.length} 筆紀錄`;
+
+      if (state.logs.length === 0) {
+        listEl.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-inkSubtle">
+            目前還沒有任何學習紀錄，請在上方表單輸入你今天讀了什麼吧！
+          </div>
+        `;
+        return;
+      }
+
+      const sortedLogs = [...state.logs].sort((a, b) => {
+        if (b.studyDate !== a.studyDate) return b.studyDate.localeCompare(a.studyDate);
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
+
+      listEl.innerHTML = sortedLogs.map(log => {
+        const sub = getSubjectById(log.subjectId);
+        const colorStyle = COLOR_STYLES[sub.color] || COLOR_STYLES.indigo;
+        const schedule = computeReviewDates(log.studyDate, state.fourthStageMode);
+        const logImages = Array.isArray(log.images) ? log.images : [];
+
+        return `
+          <div class="rounded-2xl border border-slate-200/80 bg-paper p-4 sm:p-5 flex flex-col gap-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border ${colorStyle.badge}">
+                  <span class="w-2 h-2 rounded-full ${colorStyle.dot}"></span>
+                  ${escapeHtml(sub.name)}
+                </span>
+                <span class="text-xs font-semibold text-inkSubtle">
+                  學習日：${escapeHtml(formatChineseDate(log.studyDate, true))}
+                </span>
+                ${logImages.length > 0 ? `
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigoDeep/10 text-indigoDeep">
+                    ${logImages.length} 張附圖
+                  </span>
+                ` : ''}
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-edit-item="${escapeHtml(log.id)}" class="edit-item-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-indigoDeep hover:bg-indigoDeep hover:text-white transition cursor-pointer">
+                  修改
+                </button>
+                <button type="button" data-delete-item="${escapeHtml(log.id)}" class="delete-item-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-amberWarm hover:bg-amberWarm hover:text-white transition cursor-pointer">
+                  刪除
+                </button>
+              </div>
+            </div>
+
+            <p class="text-sm font-semibold text-ink leading-relaxed whitespace-pre-line">
+              ${escapeHtml(log.content)}
+            </p>
+
+            ${logImages.length > 0 ? `
+              <div data-list-log-id="${escapeHtml(log.id)}" data-list-caption="${escapeHtml(`${sub.name} — ${log.studyDate}`)}" class="list-card-images grid grid-cols-3 sm:grid-cols-6 gap-2 pt-1">
+                ${logImages.map((img, i) => `
+                  <button type="button" data-img-idx="${i}" class="list-img-btn aspect-square rounded-xl overflow-hidden border border-slate-200 bg-white cursor-pointer group focus:outline-none">
+                    <img src="${img.dataUrl}" alt="${escapeHtml(img.name || '學習圖片')}" class="w-full h-full object-cover group-hover:scale-105 transition duration-200" />
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            ${log.consistencyNote ? `
+              <p class="text-xs text-sage font-medium">
+                一致提醒：${escapeHtml(log.consistencyNote)}
+              </p>
+            ` : ''}
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+              ${schedule.map(s => {
+                const done = Boolean(log.completedStages && log.completedStages[s.stage]);
+                return `
+                  <div class="px-2.5 py-2 rounded-xl border text-xs ${
+                    done ? 'bg-sage/10 border-sage/30 text-sage' : 'bg-white border-slate-200/80 text-inkSubtle'
+                  }">
+                    <div class="font-bold">第 ${s.stage} 次（${done ? '已完成' : '待複習'}）</div>
+                    <div class="mt-0.5 font-semibold text-ink">${escapeHtml(formatChineseDate(s.date, false))}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.list-img-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const wrap = btn.closest('.list-card-images');
+          if (!wrap) return;
+          const targetLog = state.logs.find(l => l.id === wrap.dataset.listLogId);
+          if (targetLog && Array.isArray(targetLog.images) && targetLog.images.length > 0) {
+            openLightbox(targetLog.images, Number(btn.dataset.imgIdx || 0), wrap.dataset.listCaption || '學習圖片');
+          }
+        });
+      });
+
+      listEl.querySelectorAll('.edit-item-btn').forEach(btn => {
+        btn.addEventListener('click', () => openEditLogModal(btn.dataset.editItem));
+      });
+
+      listEl.querySelectorAll('.delete-item-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.deleteItem;
+          const targetLog = state.logs.find(l => l.id === targetId);
+          openConfirmModal({
+            title: '刪除學習紀錄',
+            message: `確定要刪除「${targetLog ? targetLog.content.slice(0, 30) : '此筆'}...」及其四階段複習排程嗎？此動作無法復原。`,
+            okText: '確認刪除',
+            onConfirm: () => {
+              state.logs = state.logs.filter(l => l.id !== targetId);
+              if (document.getElementById('editing-log-id').value === targetId) {
+                resetLogForm();
+              }
+              saveState();
+              renderLogsList();
+              showToast('已刪除該筆學習紀錄。', 'info');
+            }
+          });
+        });
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 分頁 3：科目分類管理與總覽
+     * =========================================================================
+     */
+    function renderOverviewView() {
+      renderSubjectsManagement();
+      renderOverviewFilters();
+      renderOverviewScheduleList();
+    }
+
+    function renderSubjectsManagement() {
+      const grid = document.getElementById('subjects-grid');
+      grid.innerHTML = state.subjects.map(sub => {
+        const colorStyle = COLOR_STYLES[sub.color] || COLOR_STYLES.indigo;
+        const count = state.logs.filter(l => l.subjectId === sub.id).length;
+
+        return `
+          <div class="rounded-2xl border border-slate-200/80 bg-paper p-4 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-2 px-3 py-1 rounded-xl text-xs font-bold border ${colorStyle.badge}">
+                <span class="w-2.5 h-2.5 rounded-full ${colorStyle.dot}"></span>
+                ${escapeHtml(sub.name)}
+              </span>
+              <span class="text-xs font-semibold text-inkSubtle">${count} 筆學習紀錄</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60">
+              <select data-color-sub="${escapeHtml(sub.id)}" aria-label="變更 ${escapeHtml(sub.name)} 顏色" class="subject-color-select text-xs rounded-lg border border-slate-300 bg-white px-2 py-1 text-ink cursor-pointer">
+                ${Object.entries(COLOR_STYLES).map(([key, info]) => `
+                  <option value="${key}" ${sub.color === key ? 'selected' : ''}>${info.label}</option>
+                `).join('')}
+              </select>
+
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-rename-sub="${escapeHtml(sub.id)}" class="rename-sub-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-indigoDeep hover:bg-indigoDeep hover:text-white transition cursor-pointer">
+                  重新命名
+                </button>
+                <button type="button" data-delete-sub="${escapeHtml(sub.id)}" class="delete-sub-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-amberWarm hover:bg-amberWarm hover:text-white transition cursor-pointer">
+                  刪除
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.subject-color-select').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const sub = state.subjects.find(s => s.id === sel.dataset.colorSub);
+          if (!sub) return;
+          sub.color = sel.value;
+          saveState();
+          renderOverviewView();
+          showToast(`已更新「${sub.name}」的標籤顏色。`, 'success');
+        });
+      });
+
+      grid.querySelectorAll('.rename-sub-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sub = state.subjects.find(s => s.id === btn.dataset.renameSub);
+          if (!sub) return;
+          document.getElementById('rename-subject-id').value = sub.id;
+          document.getElementById('rename-subject-input').value = sub.name;
+          const modal = document.getElementById('rename-subject-modal');
+          setModalOpen(modal, true);
+          document.getElementById('rename-subject-input').focus();
+        });
+      });
+
+      grid.querySelectorAll('.delete-sub-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const subId = btn.dataset.deleteSub;
+          if (state.subjects.length <= 1) {
+            showToast('至少需要保留一個科目分類。', 'warning');
+            return;
+          }
+          const sub = state.subjects.find(s => s.id === subId);
+          const linkedCount = state.logs.filter(l => l.subjectId === subId).length;
+          const fallbackSub = state.subjects.find(s => s.id !== subId);
+
+          openConfirmModal({
+            title: '刪除科目分類',
+            message: linkedCount > 0
+              ? `「${sub ? sub.name : ''}」目前有 ${linkedCount} 筆學習紀錄，刪除後這些紀錄將自動改歸類至「${fallbackSub ? fallbackSub.name : '其他科目'}」。確定刪除嗎？`
+              : `確定要刪除科目分類「${sub ? sub.name : ''}」嗎？`,
+            okText: '確認刪除',
+            onConfirm: () => {
+              state.logs.forEach(l => {
+                if (l.subjectId === subId && fallbackSub) {
+                  l.subjectId = fallbackSub.id;
+                }
+              });
+              state.subjects = state.subjects.filter(s => s.id !== subId);
+              if (state.coverSubjectFilter === subId) state.coverSubjectFilter = 'ALL';
+              if (state.overviewSubjectFilter === subId) state.overviewSubjectFilter = 'ALL';
+              saveState();
+              renderOverviewView();
+              showToast('已刪除科目分類。', 'info');
+            }
+          });
+        });
+      });
+    }
+
+    function renderOverviewFilters() {
+      const wrap = document.getElementById('overview-subject-filters');
+      const items = [{ id: 'ALL', name: '全部科目' }, ...state.subjects];
+      wrap.innerHTML = items.map(sub => {
+        const active = state.overviewSubjectFilter === sub.id;
+        return `
+          <button type="button" data-overview-sub="${escapeHtml(sub.id)}" class="overview-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+            active
+              ? 'bg-indigoDeep text-white'
+              : 'bg-paperMuted text-inkSubtle hover:bg-slate-200/80'
+          }">
+            ${escapeHtml(sub.name)}
+          </button>
+        `;
+      }).join('');
+
+      wrap.querySelectorAll('.overview-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.overviewSubjectFilter = btn.dataset.overviewSub;
+          renderOverviewScheduleList();
+          renderOverviewFilters();
+        });
+      });
+    }
+
+    function renderOverviewScheduleList() {
+      const listEl = document.getElementById('overview-schedule-list');
+      const todayStr = getLocalTodayStr();
+
+      let logs = [...state.logs];
+      if (state.overviewSubjectFilter !== 'ALL') {
+        logs = logs.filter(l => l.subjectId === state.overviewSubjectFilter);
+      }
+      logs.sort((a, b) => b.studyDate.localeCompare(a.studyDate));
+
+      if (logs.length === 0) {
+        listEl.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-inkSubtle">
+            此科目目前尚無複習排程紀錄。
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = logs.map(log => {
+        const sub = getSubjectById(log.subjectId);
+        const colorStyle = COLOR_STYLES[sub.color] || COLOR_STYLES.indigo;
+        const schedule = computeReviewDates(log.studyDate, state.fourthStageMode);
+        const logImages = Array.isArray(log.images) ? log.images : [];
+
+        return `
+          <div class="rounded-2xl border border-slate-200/80 bg-paper p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-bold border ${colorStyle.badge}">
+                    <span class="w-2 h-2 rounded-full ${colorStyle.dot}"></span>
+                    ${escapeHtml(sub.name)}
+                  </span>
+                  <span class="text-xs text-inkSubtle font-medium">
+                    學習日：${escapeHtml(formatChineseDate(log.studyDate, true))}
+                  </span>
+                  ${logImages.length > 0 ? `
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigoDeep/10 text-indigoDeep">
+                      ${logImages.length} 張附圖
+                    </span>
+                  ` : ''}
+                </div>
+                <h3 class="text-sm sm:text-base font-bold text-ink leading-relaxed whitespace-pre-line">
+                  ${escapeHtml(log.content)}
+                </h3>
+              </div>
+              <button type="button" data-log-id="${escapeHtml(log.id)}" class="jump-study-date-btn self-start px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-indigoDeep hover:bg-indigoDeep hover:text-white transition cursor-pointer shrink-0">
+                編輯此紀錄
+              </button>
+            </div>
+
+            ${logImages.length > 0 ? `
+              <div data-overview-log-id="${escapeHtml(log.id)}" data-overview-caption="${escapeHtml(`${sub.name} — ${log.studyDate}`)}" class="overview-card-images flex items-center gap-2.5 flex-wrap">
+                ${logImages.map((img, i) => `
+                  <button type="button" data-img-idx="${i}" class="overview-img-btn w-16 h-16 rounded-xl overflow-hidden border border-slate-200 bg-white cursor-pointer group focus:outline-none">
+                    <img src="${img.dataUrl}" alt="${escapeHtml(img.name || '學習圖片')}" class="w-full h-full object-cover group-hover:scale-105 transition duration-200" />
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            <!-- 四階段時間軸節點 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              ${schedule.map(s => {
+                const meta = STAGE_META[s.stage - 1];
+                const isDone = Boolean(log.completedStages && log.completedStages[s.stage]);
+                const isDueToday = s.date === todayStr;
+
+                return `
+                  <button type="button" data-view-review-date="${escapeHtml(s.date)}" class="view-review-date-btn text-left p-3 rounded-xl border transition cursor-pointer ${
+                    isDone
+                      ? 'bg-sage/12 border-sage/35 text-ink'
+                      : isDueToday
+                        ? 'bg-amberWarm/12 border-amberWarm/40 text-ink ring-1 ring-amberWarm/30'
+                        : 'bg-white border-slate-200/80 hover:border-indigoDeep/40'
+                  }">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="text-xs font-bold text-indigoDeep">${escapeHtml(meta.name)}</span>
+                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                        isDone
+                          ? 'bg-sage text-white'
+                          : isDueToday
+                            ? 'bg-amberWarm text-white'
+                            : 'bg-paperMuted text-inkSubtle'
+                      }">
+                        ${isDone ? '已完成' : isDueToday ? '今日複習' : '待複習'}
+                      </span>
+                    </div>
+                    <div class="mt-1.5 text-sm font-bold text-ink">${escapeHtml(formatChineseDate(s.date, true))}</div>
+                    <div class="mt-0.5 text-[11px] text-inkSubtle">${escapeHtml(s.offsetText)}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.overview-img-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const wrap = btn.closest('.overview-card-images');
+          if (!wrap) return;
+          const targetLog = state.logs.find(l => l.id === wrap.dataset.overviewLogId);
+          if (targetLog && Array.isArray(targetLog.images) && targetLog.images.length > 0) {
+            openLightbox(targetLog.images, Number(btn.dataset.imgIdx || 0), wrap.dataset.overviewCaption || '學習圖片');
+          }
+        });
+      });
+
+      listEl.querySelectorAll('.jump-study-date-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.logId) {
+            openEditLogModal(btn.dataset.logId);
+          }
+        });
+      });
+
+      listEl.querySelectorAll('.view-review-date-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedDate = btn.dataset.viewReviewDate;
+          switchTab('cover');
+        });
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 事件繫結初始化
+     * =========================================================================
+     */
+    function bindEvents() {
+      // 主導覽分頁
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('brand-home-btn').addEventListener('click', () => {
+        state.selectedDate = getLocalTodayStr();
+        switchTab('cover');
+      });
+
+      // 燈箱預覽互動（支援關閉按鈕與點擊背景關閉）
+      document.getElementById('lightbox-close-btn').addEventListener('click', closeLightbox);
+      document.getElementById('image-lightbox-modal').addEventListener('click', e => {
+        if (e.target && e.target.id === 'image-lightbox-modal') {
+          closeLightbox();
+        }
+      });
+
+      document.getElementById('cover-prev-day-btn').addEventListener('click', () => {
+        state.selectedDate = addDays(state.selectedDate, -1);
+        renderCoverView();
+      });
+
+      document.getElementById('cover-next-day-btn').addEventListener('click', () => {
+        state.selectedDate = addDays(state.selectedDate, 1);
+        renderCoverView();
+      });
+
+      document.getElementById('cover-jump-today-btn').addEventListener('click', () => {
+        state.selectedDate = getLocalTodayStr();
+        renderCoverView();
+      });
+
+      document.getElementById('cover-hide-completed').addEventListener('change', e => {
+        state.hideCompletedOnCover = e.target.checked;
+        renderCoverView();
+      });
+
+      const goAddTab = () => {
+        resetLogForm();
+        document.getElementById('log-study-date').value = state.selectedDate || getLocalTodayStr();
+        renderLiveSchedulePreview();
+        switchTab('log');
+      };
+
+      document.getElementById('cover-quick-add-btn').addEventListener('click', goAddTab);
+      document.getElementById('cover-empty-add-btn').addEventListener('click', goAddTab);
+      document.getElementById('cover-empty-overview-btn').addEventListener('click', () => switchTab('overview'));
+
+      // 學習紀錄表單互動
+      document.getElementById('log-study-date').addEventListener('change', renderLiveSchedulePreview);
+
+      document.getElementById('rule-month-btn').addEventListener('click', () => {
+        state.fourthStageMode = 'month';
+        saveState();
+        updateFourthStageModeButtons();
+        renderLiveSchedulePreview();
+        if (state.activeTab === 'cover') renderCoverView();
+        if (state.activeTab === 'overview') renderOverviewView();
+      });
+
+      document.getElementById('rule-28days-btn').addEventListener('click', () => {
+        state.fourthStageMode = '28days';
+        saveState();
+        updateFourthStageModeButtons();
+        renderLiveSchedulePreview();
+        if (state.activeTab === 'cover') renderCoverView();
+        if (state.activeTab === 'overview') renderOverviewView();
+      });
+
+      // 表單內快速新增科目
+      document.getElementById('inline-new-subject-toggle').addEventListener('click', () => {
+        const box = document.getElementById('inline-new-subject-box');
+        box.classList.toggle('hidden');
+        if (!box.classList.contains('hidden')) {
+          document.getElementById('inline-subject-name').focus();
+        }
+      });
+
+      document.getElementById('inline-subject-save-btn').addEventListener('click', () => {
+        const nameInput = document.getElementById('inline-subject-name');
+        const colorSelect = document.getElementById('inline-subject-color');
+        const name = nameInput.value.trim();
+
+        if (!name) {
+          showToast('請先輸入科目名稱。', 'warning');
+          return;
+        }
+
+        const duplicated = state.subjects.find(s => s.name === name);
+        if (duplicated) {
+          document.getElementById('log-subject-select').value = duplicated.id;
+          nameInput.value = '';
+          document.getElementById('inline-new-subject-box').classList.add('hidden');
+          showToast(`科目「${name}」已存在，已為你選取。`, 'info');
+          return;
+        }
+
+        const newSub = {
+          id: generateId('sub'),
+          name,
+          color: colorSelect.value || 'indigo'
+        };
+        state.subjects.push(newSub);
+        saveState();
+        populateSubjectSelect();
+        document.getElementById('log-subject-select').value = newSub.id;
+        nameInput.value = '';
+        document.getElementById('inline-new-subject-box').classList.add('hidden');
+        showToast(`已新增科目「${name}」！`, 'success');
+      });
+
+      // 提交新增／修改學習紀錄
+      document.getElementById('study-log-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const editingId = document.getElementById('editing-log-id').value;
+        const studyDate = document.getElementById('log-study-date').value;
+        const subjectId = document.getElementById('log-subject-select').value;
+        const content = document.getElementById('log-content').value.trim();
+        const consistencyNote = document.getElementById('log-consistency-note').value.trim();
+
+        if (!studyDate || !subjectId || !content) {
+          showToast('請完整填寫學習日期、科目分類與今天讀了什麼。', 'warning');
+          return;
+        }
+
+        if (editingId) {
+          const existing = state.logs.find(l => l.id === editingId);
+          if (existing) {
+            const prevImages = existing.images;
+            const prevDate = existing.studyDate;
+            const prevSub = existing.subjectId;
+            const prevContent = existing.content;
+            const prevNote = existing.consistencyNote;
+
+            existing.studyDate = studyDate;
+            existing.subjectId = subjectId;
+            existing.content = content;
+            existing.consistencyNote = consistencyNote;
+            existing.images = formDraftImages.map(img => ({ ...img }));
+
+            if (!saveState()) {
+              existing.studyDate = prevDate;
+              existing.subjectId = prevSub;
+              existing.content = prevContent;
+              existing.consistencyNote = prevNote;
+              existing.images = prevImages;
+              return;
+            }
+            renderLogsList();
+            showToast('已更新學習紀錄與附帶圖片，並重新推算四次複習日期！', 'success');
+          }
+        } else {
+          const newLog = {
+            id: generateId('log'),
+            subjectId,
+            studyDate,
+            content,
+            consistencyNote,
+            images: formDraftImages.map(img => ({ ...img })),
+            completedStages: {},
+            createdAt: Date.now()
+          };
+          state.logs.push(newLog);
+          if (!saveState()) {
+            state.logs.pop();
+            return;
+          }
+          resetLogForm();
+          renderLogsList();
+          showToast('已建立學習紀錄與四階段海馬迴複習排程！', 'success');
+        }
+      });
+
+      // 主表單圖片上傳：點擊、拖曳與鍵盤觸發
+      const dropzone = document.getElementById('image-dropzone');
+      const fileInput = document.getElementById('log-image-input');
+
+      dropzone.addEventListener('click', () => fileInput.click());
+      dropzone.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      fileInput.addEventListener('change', async e => {
+        if (e.target.files && e.target.files.length > 0) {
+          await appendCompressedImages(e.target.files, formDraftImages, renderFormDraftImages, 'image-processing-indicator');
+          e.target.value = '';
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach(evtName => {
+        dropzone.addEventListener(evtName, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.add('dropzone-active');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evtName => {
+        dropzone.addEventListener(evtName, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.remove('dropzone-active');
+        });
+      });
+
+      dropzone.addEventListener('drop', async e => {
+        const dt = e.dataTransfer;
+        if (dt && dt.files && dt.files.length > 0) {
+          await appendCompressedImages(dt.files, formDraftImages, renderFormDraftImages, 'image-processing-indicator');
+        }
+      });
+
+      // 全域剪貼簿貼上（Ctrl/Cmd + V）支援：依目前開啟的 Modal 或主表單決定加入目標
+      document.addEventListener('paste', async e => {
+        const clipboardData = e.clipboardData;
+        if (!clipboardData || !clipboardData.items) return;
+
+        const pastedImageFiles = [];
+        for (const item of clipboardData.items) {
+          if (item.kind === 'file' && item.type && item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            if (file) pastedImageFiles.push(file);
+          }
+        }
+
+        if (pastedImageFiles.length === 0) return;
+
+        const editModal = document.getElementById('edit-log-modal');
+        const isModalOpen = editModal && !editModal.classList.contains('hidden');
+
+        if (isModalOpen) {
+          e.preventDefault();
+          await appendCompressedImages(pastedImageFiles, modalDraftImages, renderModalDraftImages, null);
+        } else if (state.activeTab === 'log') {
+          e.preventDefault();
+          await appendCompressedImages(pastedImageFiles, formDraftImages, renderFormDraftImages, 'image-processing-indicator');
+        }
+      });
+
+      // 修改紀錄 Modal 互動
+      document.getElementById('edit-modal-close-btn').addEventListener('click', closeEditLogModal);
+      document.getElementById('modal-cancel-btn').addEventListener('click', closeEditLogModal);
+
+      document.getElementById('modal-image-input').addEventListener('change', async e => {
+        if (e.target.files && e.target.files.length > 0) {
+          await appendCompressedImages(e.target.files, modalDraftImages, renderModalDraftImages, null);
+          e.target.value = '';
+        }
+      });
+
+      document.getElementById('modal-edit-log-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const logId = document.getElementById('modal-log-id').value;
+        const studyDate = document.getElementById('modal-log-date').value;
+        const subjectId = document.getElementById('modal-log-subject').value;
+        const content = document.getElementById('modal-log-content').value.trim();
+        const consistencyNote = document.getElementById('modal-log-note').value.trim();
+
+        if (!logId || !studyDate || !subjectId || !content) {
+          showToast('請完整填寫學習日期、科目分類與學習內容。', 'warning');
+          return;
+        }
+
+        const target = state.logs.find(l => l.id === logId);
+        if (!target) return;
+
+        const snapshot = {
+          studyDate: target.studyDate,
+          subjectId: target.subjectId,
+          content: target.content,
+          consistencyNote: target.consistencyNote,
+          images: target.images
+        };
+
+        target.studyDate = studyDate;
+        target.subjectId = subjectId;
+        target.content = content;
+        target.consistencyNote = consistencyNote;
+        target.images = modalDraftImages.map(img => ({ ...img }));
+
+        if (!saveState()) {
+          Object.assign(target, snapshot);
+          return;
+        }
+
+        closeEditLogModal();
+        if (document.getElementById('editing-log-id').value === logId) {
+          startEditingLog(logId);
+        }
+        if (state.activeTab === 'cover') renderCoverView();
+        if (state.activeTab === 'log') renderLogsList();
+        if (state.activeTab === 'overview') renderOverviewView();
+        showToast('已儲存學習紀錄與附帶圖片變更！', 'success');
+      });
+
+      // 燈箱預覽互動
+      document.getElementById('lightbox-close-btn').addEventListener('click', closeLightbox);
+      document.getElementById('lightbox-prev-btn').addEventListener('click', () => {
+        if (lightboxState.items.length <= 1) return;
+        lightboxState.index = (lightboxState.index - 1 + lightboxState.items.length) % lightboxState.items.length;
+        updateLightboxDisplay();
+      });
+      document.getElementById('lightbox-next-btn').addEventListener('click', () => {
+        if (lightboxState.items.length <= 1) return;
+        lightboxState.index = (lightboxState.index + 1) % lightboxState.items.length;
+        updateLightboxDisplay();
+      });
+
+      document.addEventListener('keydown', e => {
+        const lightboxModal = document.getElementById('image-lightbox-modal');
+        if (!lightboxModal || lightboxModal.classList.contains('hidden')) return;
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowLeft' && lightboxState.items.length > 1) {
+          lightboxState.index = (lightboxState.index - 1 + lightboxState.items.length) % lightboxState.items.length;
+          updateLightboxDisplay();
+        }
+        if (e.key === 'ArrowRight' && lightboxState.items.length > 1) {
+          lightboxState.index = (lightboxState.index + 1) % lightboxState.items.length;
+          updateLightboxDisplay();
+        }
+      });
+
+      document.getElementById('cancel-edit-btn').addEventListener('click', resetLogForm);
+      document.getElementById('reset-form-btn').addEventListener('click', resetLogForm);
+
+      // 總覽分頁：新增科目表單
+      document.getElementById('add-subject-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const input = document.getElementById('new-subject-input');
+        const colorSel = document.getElementById('new-subject-color');
+        const name = input.value.trim();
+
+        if (!name) return;
+        if (state.subjects.some(s => s.name === name)) {
+          showToast(`科目「${name}」已經存在囉！`, 'warning');
+          return;
+        }
+
+        state.subjects.push({
+          id: generateId('sub'),
+          name,
+          color: colorSel.value || 'indigo'
+        });
+        saveState();
+        input.value = '';
+        renderOverviewView();
+        populateSubjectSelect();
+        showToast(`已新增科目「${name}」。`, 'success');
+      });
+
+      // 重新命名科目 Modal
+      document.getElementById('rename-subject-cancel').addEventListener('click', () => {
+        const modal = document.getElementById('rename-subject-modal');
+        setModalOpen(modal, false);
+      });
+
+      document.getElementById('rename-subject-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const subId = document.getElementById('rename-subject-id').value;
+        const newName = document.getElementById('rename-subject-input').value.trim();
+        if (!newName) return;
+
+        const target = state.subjects.find(s => s.id === subId);
+        if (target) {
+          target.name = newName;
+          saveState();
+          renderOverviewView();
+          populateSubjectSelect();
+          showToast(`已將科目重新命名為「${newName}」。`, 'success');
+        }
+
+        const modal = document.getElementById('rename-subject-modal');
+        setModalOpen(modal, false);
+      });
+
+      document.getElementById('rename-subject-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const subId = document.getElementById('rename-subject-id').value;
+        const newName = document.getElementById('rename-subject-input').value.trim();
+        if (!newName) return;
+
+        const target = state.subjects.find(s => s.id === subId);
+        if (target) {
+          target.name = newName;
+          saveState();
+          renderOverviewView();
+          populateSubjectSelect();
+          showToast(`已將科目重新命名為「${newName}」。`, 'success');
+        }
+
+        const modal = document.getElementById('rename-subject-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+
+      // 匯出 JSON 備份
+      document.getElementById('export-json-btn').addEventListener('click', () => {
+        try {
+          const payload = JSON.stringify({
+            exportedAt: new Date().toISOString(),
+            fourthStageMode: state.fourthStageMode,
+            subjects: state.subjects,
+            logs: state.logs
+          }, null, 2);
+
+          const blob = new Blob([payload], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `海馬迴複習備份_${getLocalTodayStr()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('已匯出 JSON 複習備份檔案。', 'success');
+        } catch (err) {
+          console.error('匯出失敗：', err);
+          showToast('匯出備份時發生錯誤。', 'warning');
+        }
+      });
+
+      // 匯入 JSON 備份
+      document.getElementById('import-json-input').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = evt => {
+          try {
+            const data = JSON.parse(String(evt.target.result || '{}'));
+            if (!Array.isArray(data.subjects) || !Array.isArray(data.logs)) {
+              showToast('備份檔案格式不正確，缺少科目或學習紀錄。', 'warning');
+              return;
+            }
+
+            openConfirmModal({
+              title: '匯入 JSON 備份',
+              message: `即將匯入 ${data.subjects.length} 個科目與 ${data.logs.length} 筆學習紀錄，這會覆蓋目前的本機資料。確定繼續嗎？`,
+              okText: '確認匯入',
+              onConfirm: () => {
+                state.subjects = data.subjects;
+                state.logs = data.logs;
+                state.fourthStageMode = data.fourthStageMode === '28days' ? '28days' : 'month';
+                saveState();
+                renderOverviewView();
+                populateSubjectSelect();
+                showToast('已成功還原 JSON 備份資料！', 'success');
+              }
+            });
+          } catch (err) {
+            console.error('解析 JSON 失敗：', err);
+            showToast('無法讀取該 JSON 檔案，請確認內容是否完整。', 'warning');
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    /**
+     * 應用程式啟動入口（包覆 try/catch 確保任何單一例外不阻擋初始化）
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        loadState();
+        bindEvents();
+        updateStorageUsageDisplay();
+        switchTab('cover');
+      } catch (err) {
+        console.error('應用程式啟動發生錯誤：', err);
+        showToast('初始化時發生非預期錯誤，請重新整理頁面。', 'warning');
+      }
+    });
+  </script>
+</body>
+</html>
